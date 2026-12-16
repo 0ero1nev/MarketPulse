@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 
 import { FeedStatus } from "../components/feed-status";
@@ -8,7 +8,7 @@ export function Layout() {
   const previousPath = useRef(pathname);
   const content = useRef<HTMLElement>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (previousPath.current !== pathname) {
       content.current?.focus();
       window.scrollTo(0, 0);
@@ -23,10 +23,10 @@ export function Layout() {
       </a>
       <header className="masthead">
         <div className="masthead-content">
-          <Link className="brand" to="/" aria-label="MarketPulse home">
+          <Link className="brand" to="/" aria-label="MP MarketPulse home">
             <span className="brand-mark" aria-hidden="true">
               MP
-            </span>
+            </span>{" "}
             MarketPulse
           </Link>
           <nav className="main-nav" aria-label="Primary">

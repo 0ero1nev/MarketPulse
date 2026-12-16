@@ -29,13 +29,16 @@ export function StockDirectory({
   streamId,
   children,
   title = "Stock directory",
+  onRemove,
 }: {
   stocks: StockWithQuote[];
   streamId: string;
   children?: ReactNode;
   title?: string;
+  onRemove?: () => void;
 }) {
   const searchField = useRef<HTMLInputElement>(null);
+  const [heldOrder, setHeldOrder] = useState<string[]>();
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<Sort>("ticker");
   const [column, direction] = sorts[sort];
@@ -60,9 +63,19 @@ export function StockDirectory({
           : bySymbol(a, b)) * multiplier || bySymbol(a, b),
     );
   }, [column, matching, multiplier]);
+  const heldStocks = useMemo(() => {
+    if (!heldOrder) return undefined;
+    const ranks = new Map(heldOrder.map((symbol, index) => [symbol, index]));
+    return [...matching].sort(
+      (a, b) =>
+        (ranks.get(a.stock.symbol) ?? ranks.size) -
+          (ranks.get(b.stock.symbol) ?? ranks.size) || bySymbol(a, b),
+    );
+  }, [heldOrder, matching]);
   const ordered = useMarketStore(
     useShallow((state) => {
       if (column === "symbol" || column === "name") return stableOrder;
+      if (heldStocks) return heldStocks;
       return [...stableOrder].sort((a, b) => {
         const first = selectQuote(state, a.stock.symbol, a.quote, streamId);
         const second = selectQuote(state, b.stock.symbol, b.quote, streamId);
@@ -98,16 +111,18 @@ export function StockDirectory({
         </label>
         <label className="field">
           <span>Sort by</span>
-          <select
-            value={sort}
-            onChange={(event) => setSort(event.target.value as Sort)}
-          >
-            {Object.entries(sorts).map(([value, [, , label]]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
+          <span className="sort-control">
+            <select
+              value={sort}
+              onChange={(event) => setSort(event.target.value as Sort)}
+            >
+              {Object.entries(sorts).map(([value, [, , label]]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </span>
         </label>
       </div>
       {ordered.length ? (
@@ -115,7 +130,14 @@ export function StockDirectory({
           stocks={ordered}
           streamId={streamId}
           sortColumn={column}
-          sortDirection={direction}
+          sortDirection={heldOrder ? "other" : direction}
+          onFocus={() => {
+            if (!heldOrder && (column === "price" || column === "change")) {
+              setHeldOrder(ordered.map(({ stock }) => stock.symbol));
+            }
+          }}
+          onBlur={() => setHeldOrder(undefined)}
+          {...(onRemove ? { onRemove } : {})}
         />
       ) : (
         <StatusPanel
@@ -139,6 +161,7 @@ export function StockDirectory({
       )}
       <p className="directory-count small-label" role="status">
         {ordered.length} {ordered.length === 1 ? "stock" : "stocks"} shown
+        {heldOrder && " · Sort order held while the table has focus"}
       </p>
     </section>
   );

@@ -92,3 +92,34 @@ it("cancels active old-stream requests and refreshes subscribed queries after a 
     client.clear();
   }
 });
+
+it("retries active failed requests when live service recovers on the same stream", async () => {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, gcTime: Infinity } },
+  });
+  const { receive, setStatus } = useMarketStore.getState();
+  receive("snapshot", firstStream, [quote("AAPL", 1)]);
+  const fetch = vi
+    .fn<typeof globalThis.fetch>()
+    .mockRejectedValueOnce(new TypeError("Unavailable"))
+    .mockResolvedValueOnce(response(firstStream));
+  vi.stubGlobal("fetch", fetch);
+  const observer = new QueryObserver(client, stocksQuery());
+  const unobserve = observer.subscribe(() => undefined);
+  const disconnect = reconcileMarketQueries(client);
+  try {
+    await vi.waitFor(() =>
+      expect(observer.getCurrentResult().isError).toBe(true),
+    );
+    setStatus("reconnecting");
+    setStatus("live");
+    await vi.waitFor(() =>
+      expect(observer.getCurrentResult().isSuccess).toBe(true),
+    );
+    expect(fetch).toHaveBeenCalledTimes(2);
+  } finally {
+    unobserve();
+    disconnect();
+    client.clear();
+  }
+});

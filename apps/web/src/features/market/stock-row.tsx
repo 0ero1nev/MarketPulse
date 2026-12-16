@@ -14,9 +14,11 @@ import { WatchButton } from "../watchlist/watch-button";
 export const StockRow = memo(function StockRow({
   listing: { stock, quote: fallback },
   streamId,
+  onRemove,
 }: {
   listing: StockWithQuote;
   streamId: string;
+  onRemove?: () => void;
 }) {
   const [priceCents, previousCloseCents, movement, animationKey] =
     useMarketStore(
@@ -69,7 +71,10 @@ export const StockRow = memo(function StockRow({
         {quote ? changeLabel(quote) : "—"}
       </td>
       <td className="star-column">
-        <WatchButton symbol={stock.symbol} />
+        <WatchButton
+          symbol={stock.symbol}
+          {...(onRemove ? { onRemove } : {})}
+        />
       </td>
     </tr>
   );

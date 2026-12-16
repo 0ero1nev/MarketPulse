@@ -2,7 +2,7 @@ import type { Quote } from "@marketpulse/shared";
 import { create } from "zustand";
 
 export type ConnectionStatus =
-  "idle" | "connecting" | "live" | "reconnecting" | "unavailable";
+  "idle" | "connecting" | "live" | "reconnecting" | "paused" | "unavailable";
 export type QuoteFrameType = "snapshot" | "price_update";
 
 export interface QuoteRevision {

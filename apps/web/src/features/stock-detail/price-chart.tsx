@@ -1,5 +1,10 @@
 import type { Candle, Range } from "@marketpulse/shared";
-import { useState, type KeyboardEvent, type ReactNode } from "react";
+import {
+  useCallback,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import { dateLabel, price } from "../../utils/market-format";
 import { isIntraday, usePriceChart } from "./use-price-chart";
 
@@ -22,13 +27,23 @@ export function PriceChart({
     candles: Candle[];
     time: number;
   }>();
-  const [announcement, setAnnouncement] = useState("");
+  const [announcement, setAnnouncement] = useState<{
+    candles: Candle[];
+    text: string;
+  }>();
+  const inspect = useCallback((point: typeof inspection) => {
+    setInspection((previous) =>
+      previous?.time === point?.time && previous?.candles === point?.candles
+        ? previous
+        : point,
+    );
+  }, []);
   const { host, showPoint } = usePriceChart(
     candles,
     tail,
     range,
     `${symbol}:${range}:${streamId ?? ""}`,
-    setInspection,
+    inspect,
   );
   const inspectedTime =
     inspection && inspection.candles === candles ? inspection.time : undefined;
@@ -42,7 +57,7 @@ export function PriceChart({
       : last;
 
   function inspectKey(event: KeyboardEvent<HTMLElement>) {
-    if (!candles?.length) return;
+    if (event.target !== event.currentTarget || !candles?.length) return;
     const active = inspectedIndex < 0 ? candles.length - 1 : inspectedIndex;
     let position = active;
     switch (event.key) {
@@ -67,9 +82,10 @@ export function PriceChart({
     if (candle) {
       setInspection({ candles, time: candle.time });
       showPoint(candle);
-      setAnnouncement(
-        `${price(candle.closeCents)} on ${dateLabel(candle.time * 1_000, isIntraday(range))} UTC`,
-      );
+      setAnnouncement({
+        candles,
+        text: `${price(candle.closeCents)} on ${dateLabel(candle.time * 1_000, isIntraday(range))} UTC`,
+      });
     }
   }
 
@@ -95,7 +111,7 @@ export function PriceChart({
         )}
       </figcaption>
       <span className="sr-only" role="status">
-        {announcement}
+        {announcement?.candles === candles ? announcement?.text : undefined}
       </span>
       <div className="plot-frame">
         <div className="chart-plot" ref={host} inert={Boolean(children)} />

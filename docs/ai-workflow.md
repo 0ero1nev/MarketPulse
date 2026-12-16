@@ -63,3 +63,7 @@ An initial type check caught use of an array method outside the project's ES2022
 - `pnpm check` passed with formatting, lint, strict type checking, 42 Vitest tests, and production builds.
 - `PLAYWRIGHT_USE_SYSTEM_CHROME=1 pnpm test:e2e` passed six tests against the built frontend and backend. Both browser profiles received real live prices, retained a quote during a forced disconnect, and resumed quote and chart updates on reconnect.
 - A separate desktop Chrome run restarted Fastify. The page retained the last quote while disconnected, recognized the new stream, refreshed chart history, and resumed live updates.
+
+## M4 · Quality review
+
+The user authorized the architecture, code quality, performance, accessibility, and UI review and later supplied a screenshot of the sort control. Codex applied the project review, architecture, React, WebSocket, UI, and testing skills. The [review findings](m4-review.md) record the fixes, browser observations, test results, and unverified coverage. The source changes use the existing browser control, store, and socket lifecycle.

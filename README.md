@@ -1,6 +1,6 @@
 # MarketPulse
 
-MarketPulse is a full-stack simulated stock dashboard. Browse, search, and sort live quotes for 12 stocks, inspect six chart ranges, and save a browser-local watchlist. The responsive interface uses the cream, yellow, and cobalt theme adapted from Web3RPG. The browser starts with REST snapshots and follows a shared WebSocket feed. It preserves the last known prices while reconnecting.
+MarketPulse is a full-stack simulated stock dashboard. Browse, search, and sort live quotes for 12 stocks, inspect six chart ranges, and save a browser-local watchlist. The responsive interface uses the cream, yellow, and cobalt theme adapted from Web3RPG. The browser starts with REST snapshots and follows a shared WebSocket feed. It preserves the last known prices while paused or reconnecting.
 
 ## Getting started
 
@@ -28,7 +28,7 @@ Open [the web app](http://127.0.0.1:5173). Fastify listens locally on port 3001.
 | `pnpm --filter @marketpulse/server start` | Run the built Fastify server                                             |
 | `pnpm --filter @marketpulse/web preview`  | Preview the built SPA locally                                            |
 
-To use a locally installed Google Chrome for the browser checks, set `PLAYWRIGHT_USE_SYSTEM_CHROME=1`.
+To use a locally installed Google Chrome for the browser checks, set `PLAYWRIGHT_USE_SYSTEM_CHROME=1`. Browser tests use ports 4173 and 4301 so the development app can keep running. See the [M4 review](docs/m4-review.md) for browser and accessibility coverage.
 
 The production web output is `apps/web/dist/`; the server output is `apps/server/dist/`. Build from the workspace root so both apps can resolve the compiled shared package. See the architecture for the intended same-origin hosting configuration.
 

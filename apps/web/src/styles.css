@@ -298,6 +298,44 @@ button:disabled {
   font-weight: 400;
 }
 
+.sort-control {
+  position: relative;
+  display: grid;
+  color: var(--color-ink);
+}
+
+.sort-control::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: 0.9rem;
+  top: calc(50% - 0.25rem);
+  width: 0.48rem;
+  height: 0.48rem;
+  border-inline-end: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
+.sort-control select {
+  appearance: none;
+  padding-inline-end: 2.2rem;
+}
+
+.sort-control select:focus-visible {
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+  border-color: var(--color-accent);
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+@media (forced-colors: active) {
+  .sort-control select:focus-visible {
+    outline-color: Highlight;
+  }
+}
+
 .market-table {
   width: 100%;
   table-layout: fixed;
@@ -473,7 +511,7 @@ button:disabled {
   gap: 0.35rem;
 }
 .range-button {
-  min-width: 2.55rem;
+  min-width: 2.75rem;
   padding-inline: 0.35rem;
   font-size: 0.82rem;
 }
@@ -555,13 +593,18 @@ button:disabled {
 
 @media (max-width: 42rem) {
   .masthead-content {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(8.9rem, 1fr) minmax(0, 1fr);
     gap: 0.55rem;
     padding-block: 0.7rem;
   }
 
+  .brand {
+    font-size: 1rem;
+    gap: 0.4rem;
+  }
+
   .main-nav {
-    grid-column: 1 / -1;
+    grid-column: 1;
     grid-row: 2;
   }
   .market-heading {
@@ -589,16 +632,62 @@ button:disabled {
   .chart {
     padding-inline: 0.45rem;
   }
-  .range-button {
-    min-width: 2.4rem;
+  .range-group {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(6, minmax(2.75rem, 1fr));
+    gap: 0.25rem;
   }
 }
 
 .feed-status {
   justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.feed-info {
   display: grid;
   justify-items: end;
   gap: 0.2rem;
+}
+
+.feed-toggle {
+  min-height: 2.75rem;
+  padding: 0.25rem 0.55rem;
+  border: 2px solid var(--color-ink);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  font-weight: 800;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.feed-toggle:hover {
+  background: var(--color-accent-soft);
+}
+
+@media (max-width: 42rem) {
+  .feed-status {
+    display: contents;
+  }
+  .feed-info {
+    min-width: 0;
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .feed-toggle {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: end;
+  }
+}
+
+@media (max-width: 22rem) {
+  .range-group {
+    grid-template-columns: repeat(3, minmax(2.75rem, 1fr));
+  }
 }
 
 .connection-label {

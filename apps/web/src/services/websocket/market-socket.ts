@@ -76,12 +76,12 @@ export class MarketSocket {
     queueMicrotask(() => this.connect());
   }
 
-  stop() {
+  stop(status: "idle" | "paused" = "idle") {
     this.running = false;
     this.attempts = 0;
     this.cancelRetry();
     if (this.connection) this.disconnect(this.connection);
-    this.store.getState().setStatus("idle");
+    this.store.getState().setStatus(status);
   }
 
   retryNow() {

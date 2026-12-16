@@ -6,6 +6,16 @@ import { useMarketStore } from "../stores/market-store";
 
 export function reconcileMarketQueries(client: QueryClient) {
   return useMarketStore.subscribe((next, previous) => {
+    if (next.status === "live" && previous.status === "reconnecting") {
+      void client.refetchQueries(
+        {
+          queryKey: marketQueryKey,
+          type: "active",
+          predicate: (query) => query.state.status === "error",
+        },
+        { cancelRefetch: false },
+      );
+    }
     if (!next.streamId || next.streamId === previous.streamId) return;
     const stream = next.streamId;
     const filters = {

@@ -1,6 +1,12 @@
 import { useWatchlist } from "./watchlist-store";
 
-export function WatchButton({ symbol }: { symbol: string }) {
+export function WatchButton({
+  symbol,
+  onRemove,
+}: {
+  symbol: string;
+  onRemove?: () => void;
+}) {
   const watched = useWatchlist((state) => state.symbols.includes(symbol));
   const toggle = useWatchlist((state) => state.toggle);
   return (
@@ -14,7 +20,10 @@ export function WatchButton({ symbol }: { symbol: string }) {
           ? `Remove ${symbol} from watchlist`
           : `Add ${symbol} to watchlist`
       }
-      onClick={() => toggle(symbol)}
+      onClick={() => {
+        if (watched) onRemove?.();
+        toggle(symbol);
+      }}
     >
       <span aria-hidden="true">{watched ? "★" : "☆"}</span>
     </button>

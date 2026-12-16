@@ -9,14 +9,28 @@ export function StockTable({
   streamId,
   sortColumn,
   sortDirection,
+  onFocus,
+  onBlur,
+  onRemove,
 }: {
   stocks: StockWithQuote[];
   streamId: string;
   sortColumn: SortColumn;
-  sortDirection: SortDirection;
+  sortDirection: SortDirection | "other";
+  onFocus: () => void;
+  onBlur: () => void;
+  onRemove?: () => void;
 }) {
   return (
-    <table className="market-table">
+    <table
+      className="market-table"
+      onFocus={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) onFocus();
+      }}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) onBlur();
+      }}
+    >
       <caption className="sr-only">Stock quotes in US dollars</caption>
       <thead>
         <tr>
@@ -54,6 +68,7 @@ export function StockTable({
             key={listing.stock.symbol}
             listing={listing}
             streamId={streamId}
+            {...(onRemove ? { onRemove } : {})}
           />
         ))}
       </tbody>

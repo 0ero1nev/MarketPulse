@@ -1,0 +1,160 @@
+import { expect, test, type WebSocketRoute } from "@playwright/test";
+
+test("keeps keyboard focus in context and sizes chart controls for touch", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("link", { name: "Skip to content" }),
+  ).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("main")).toBeFocused();
+
+  const sort = page.getByRole("combobox", { name: "Sort by" });
+  await page.getByRole("searchbox").focus();
+  await page.keyboard.press("Tab");
+  await expect(sort).toBeFocused();
+  await expect(sort).toHaveCSS("appearance", "none");
+  await expect(sort).toHaveCSS("outline-offset", "-2px");
+  await sort.selectOption("company");
+  await expect(sort).toHaveValue("company");
+
+  await page.getByRole("button", { name: "Watch AAPL" }).press("Space");
+  await page.getByRole("link", { name: "Watchlist", exact: true }).click();
+  const saved = page.getByRole("region", { name: "Saved stocks" });
+  await expect(saved).toBeVisible();
+  await saved.getByRole("button", { name: "Watch AAPL" }).press("Enter");
+  await expect(page.getByText("Your watchlist is empty")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Watchlist" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Browse market" })).toBeFocused();
+
+  await page.setViewportSize({ width: 320, height: 760 });
+  await page.goto("/stocks/BRK.B?range=1Y");
+  const chart = page.getByRole("figure", { name: "BRK.B price chart" });
+  const reading = chart.locator("#chart-reading");
+  await expect(reading).toContainText("UTC");
+  await expect(
+    page.getByRole("group", { name: "Chart range" }).getByRole("button"),
+  ).toHaveCount(6);
+  expect(
+    await page
+      .getByRole("group", { name: "Chart range" })
+      .getByRole("button")
+      .evaluateAll((buttons) =>
+        buttons.every((button) => {
+          const { height, width } = button.getBoundingClientRect();
+          return width >= 44 && height >= 44;
+        }),
+      ),
+  ).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+
+  const latest = await reading.locator("time").getAttribute("datetime");
+  await chart
+    .getByRole("link", { name: "Charting by TradingView" })
+    .press("Home");
+  expect(await reading.locator("time").getAttribute("datetime")).toBe(latest);
+  await chart.press("Home");
+  await expect(reading.locator("time")).not.toHaveAttribute(
+    "datetime",
+    latest ?? "",
+  );
+});
+
+test("holds live sort while focused and pauses streaming on demand", async ({
+  page,
+}) => {
+  const streamId = "94040cef-e9d1-4ff8-b6e6-ec7431045cf8";
+  const quote = (symbol: string, priceCents: number, sequence: number) => ({
+    symbol,
+    priceCents,
+    previousCloseCents: 10000,
+    sequence,
+    asOfMs: 1770000000000 + sequence,
+  });
+  const first = [quote("AAPL", 12000, 1), quote("AMZN", 11000, 1)];
+  const latest = [first[0]!, quote("AMZN", 13000, 2)];
+  await page.route("**/api/stocks", (route) =>
+    route.fulfill({
+      json: {
+        streamId,
+        simulated: true,
+        stocks: first.map((entry) => ({
+          stock: {
+            symbol: entry.symbol,
+            name: entry.symbol,
+            exchange: "NYSE",
+            sector: "Technology",
+            currency: "USD",
+          },
+          quote: entry,
+        })),
+      },
+    }),
+  );
+  let socket: WebSocketRoute | undefined;
+  let snapshots = first;
+  let closes = 0;
+  await page.routeWebSocket("**/ws", (connection) => {
+    socket = connection;
+    connection.onClose(() => {
+      closes++;
+    });
+    connection.onMessage((message) => {
+      const command = JSON.parse(String(message));
+      if (command.type === "ping")
+        connection.send(
+          JSON.stringify({ v: 1, type: "pong", nonce: command.nonce }),
+        );
+      if (command.type === "subscribe")
+        connection.send(
+          JSON.stringify({
+            v: 1,
+            type: "snapshot",
+            streamId,
+            simulated: true,
+            quotes: snapshots,
+          }),
+        );
+    });
+  });
+
+  await page.goto("/");
+  await expect(page.getByText("Live connection")).toBeVisible();
+  await page.getByLabel("Sort by").selectOption("priceHigh");
+  const focusedStar = page.getByRole("button", { name: "Watch AMZN" });
+  await focusedStar.focus();
+  expect(socket).toBeDefined();
+  socket?.send(
+    JSON.stringify({
+      v: 1,
+      type: "price_update",
+      streamId,
+      simulated: true,
+      quotes: [latest[1]],
+    }),
+  );
+  await expect(
+    page.locator("tbody tr").filter({ hasText: "AMZN" }),
+  ).toContainText("$130.00");
+  await expect(page.locator("tbody tr").first()).toContainText("AAPL");
+  await expect(focusedStar).toBeFocused();
+  await expect(
+    page.getByRole("columnheader", { name: "Price", exact: true }),
+  ).toHaveAttribute("aria-sort", "other");
+
+  await page.getByLabel("Sort by").focus();
+  await expect(page.locator("tbody tr").first()).toContainText("AMZN");
+  await page.getByRole("button", { name: "Pause live updates" }).click();
+  await expect(page.getByText("Live updates paused")).toBeVisible();
+  await expect.poll(() => closes).toBe(1);
+  await expect(page.locator("tbody tr").first()).toContainText("$130.00");
+  snapshots = [first[0]!, quote("AMZN", 13500, 3)];
+  await page.getByRole("button", { name: "Resume live updates" }).click();
+  await expect(page.getByText("Live connection")).toBeVisible();
+  await expect(page.locator("tbody tr").first()).toContainText("$135.00");
+});

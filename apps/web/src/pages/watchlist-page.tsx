@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useCallback, useRef } from "react";
 import { Link } from "react-router";
 import { StatusPanel } from "../components/status-panel";
 import { StockDirectory } from "../features/market/stock-directory";
@@ -21,6 +22,8 @@ function WatchlistEmpty() {
 }
 
 export function WatchlistPage() {
+  const heading = useRef<HTMLHeadingElement>(null);
+  const focusHeading = useCallback(() => heading.current?.focus(), []);
   const symbols = useWatchlist((state) => state.symbols);
   const query = useQuery({ ...stocksQuery(), enabled: symbols.length > 0 });
   const stocks = query.data?.stocks.filter(({ stock }) =>
@@ -32,7 +35,9 @@ export function WatchlistPage() {
   return (
     <>
       <div className="page-heading">
-        <h1>Watchlist</h1>
+        <h1 ref={heading} tabIndex={-1}>
+          Watchlist
+        </h1>
         {symbols.length ? (
           <p>
             {symbols.length}{" "}
@@ -53,6 +58,7 @@ export function WatchlistPage() {
             stocks={stocks}
             streamId={query.data.streamId}
             title="Saved stocks"
+            onRemove={focusHeading}
           />
         </>
       ) : (
