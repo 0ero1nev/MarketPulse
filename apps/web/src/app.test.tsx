@@ -6,6 +6,7 @@ import {
 } from "@marketpulse/shared";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
+  act,
   cleanup,
   render,
   screen,
@@ -16,6 +17,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./app/app";
+import { useMarketStore } from "./stores/market-store";
 import { useWatchlist } from "./features/watchlist/watchlist-store";
 
 vi.mock("./features/stock-detail/use-price-chart", async (original) => {
@@ -101,6 +103,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  useMarketStore.setState(useMarketStore.getInitialState(), true);
   queryClient.clear();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -138,6 +141,36 @@ describe("M2 routes", () => {
     expect(screen.getByText("No stocks match your search")).toBeDefined();
     await user.click(screen.getByRole("button", { name: "Clear search" }));
     expect(rows()).toHaveLength(2);
+  });
+
+  it("keeps the live revision when REST arrives late and reorders a price sort on a tick", async () => {
+    const { receive } = useMarketStore.getState();
+    receive("snapshot", streamId, [
+      {
+        ...apple.quote,
+        priceCents: 25000,
+        sequence: 11,
+      },
+    ]);
+    fetchMock.mockResolvedValueOnce(
+      Response.json({ ...simulate, stocks: [apple, microsoft] }),
+    );
+    const user = openApp();
+    const table = await screen.findByRole("table");
+    await user.selectOptions(screen.getByLabelText("Sort by"), "priceHigh");
+    const firstStock = () => within(table).getAllByRole("row")[1]?.textContent;
+    expect(firstStock()).toContain("AAPL");
+    expect(firstStock()).toContain("$250.00");
+    act(() =>
+      receive("price_update", streamId, [
+        {
+          ...microsoft.quote,
+          priceCents: 26000,
+          sequence: 11,
+        },
+      ]),
+    );
+    expect(firstStock()).toContain("MSFT");
   });
 
   it("handles loading and a recoverable market error", async () => {

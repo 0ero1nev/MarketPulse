@@ -1,9 +1,32 @@
 import type { StockWithQuote } from "@marketpulse/shared";
+import { useShallow } from "zustand/react/shallow";
+import { selectQuote, useMarketStore } from "../../stores/market-store";
 import { priceChange } from "../../utils/market-format";
 
-export function MarketBreadth({ stocks }: { stocks: StockWithQuote[] }) {
-  const rising = stocks.filter(({ quote }) => priceChange(quote) > 0).length;
-  const falling = stocks.filter(({ quote }) => priceChange(quote) < 0).length;
+export function MarketBreadth({
+  stocks,
+  streamId,
+}: {
+  stocks: StockWithQuote[];
+  streamId: string;
+}) {
+  const [rising, falling, flat] = useMarketStore(
+    useShallow((state) => {
+      let rising = 0;
+      let falling = 0;
+      let flat = 0;
+      for (const { stock, quote: fallback } of stocks) {
+        const quote = selectQuote(state, stock.symbol, fallback, streamId);
+        if (!quote) continue;
+        const change = priceChange(quote);
+        if (change > 0) rising++;
+        else if (change < 0) falling++;
+        else flat++;
+      }
+      return [rising, falling, flat] as const;
+    }),
+  );
+
   return (
     <section className="breadth" aria-labelledby="breadth-heading">
       <h2 id="breadth-heading" className="small-label">
@@ -20,7 +43,7 @@ export function MarketBreadth({ stocks }: { stocks: StockWithQuote[] }) {
         </div>
         <div>
           <dt>Unchanged</dt>
-          <dd>{stocks.length - rising - falling}</dd>
+          <dd>{flat}</dd>
         </div>
       </dl>
     </section>

@@ -1,5 +1,7 @@
 import type { Quote } from "@marketpulse/shared";
 
+type QuotePrices = Pick<Quote, "priceCents" | "previousCloseCents">;
+
 const money = new Intl.NumberFormat("en-US", {
   style: "currency",
   currency: "USD",
@@ -31,13 +33,13 @@ const utcDateTime = new Intl.DateTimeFormat("en-US", {
 
 export const price = (cents: number) => money.format(cents / 100);
 export const usd = (amount: number) => money.format(amount);
-export const priceChange = (quote: Quote) =>
+export const priceChange = (quote: QuotePrices) =>
   quote.priceCents - quote.previousCloseCents;
-export const relativeChange = (quote: Quote) =>
+export const relativeChange = (quote: QuotePrices) =>
   priceChange(quote) / quote.previousCloseCents;
-export const changeLabel = (quote: Quote) =>
+export const changeLabel = (quote: QuotePrices) =>
   percent.format(relativeChange(quote));
-export const changeAmount = (quote: Quote) =>
+export const changeAmount = (quote: QuotePrices) =>
   signedMoney.format(priceChange(quote) / 100);
 export const direction = (change: number) =>
   change > 0 ? "gain" : change < 0 ? "loss" : "flat";

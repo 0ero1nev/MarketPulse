@@ -1,6 +1,8 @@
 import { useEffect, useRef } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 
+import { FeedStatus } from "../components/feed-status";
+
 export function Layout() {
   const { pathname } = useLocation();
   const previousPath = useRef(pathname);
@@ -33,7 +35,7 @@ export function Layout() {
             </NavLink>
             <NavLink to="/watchlist">Watchlist</NavLink>
           </nav>
-          <span className="feed-label">Simulated market data</span>
+          <FeedStatus />
         </div>
       </header>
       <main className="dashboard" id="main" ref={content} tabIndex={-1}>

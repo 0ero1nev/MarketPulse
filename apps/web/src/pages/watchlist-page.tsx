@@ -5,6 +5,8 @@ import { StockDirectory } from "../features/market/stock-directory";
 import { useWatchlist } from "../features/watchlist/watchlist-store";
 import { stocksQuery } from "../services/api/market";
 
+import { useMarketInterest } from "../services/websocket/use-market-interest";
+
 function WatchlistEmpty() {
   return (
     <div className="panel">
@@ -25,6 +27,8 @@ export function WatchlistPage() {
     symbols.includes(stock.symbol),
   );
 
+  useMarketInterest(stocks?.map(({ stock }) => stock.symbol) ?? []);
+
   return (
     <>
       <div className="page-heading">
@@ -38,14 +42,18 @@ export function WatchlistPage() {
       </div>
       {!symbols.length ? (
         <WatchlistEmpty />
-      ) : stocks?.length ? (
+      ) : stocks?.length && query.data ? (
         <>
           {query.isError && (
             <p className="inline-message" role="status">
               Showing saved stocks from the last available market snapshot.
             </p>
           )}
-          <StockDirectory stocks={stocks} title="Saved stocks" />
+          <StockDirectory
+            stocks={stocks}
+            streamId={query.data.streamId}
+            title="Saved stocks"
+          />
         </>
       ) : (
         <div className="panel">

@@ -6,11 +6,15 @@ import { isIntraday, usePriceChart } from "./use-price-chart";
 export function PriceChart({
   symbol,
   candles,
+  tail,
+  streamId,
   range,
   children,
 }: {
   symbol: string;
   candles: Candle[] | undefined;
+  tail: Candle | undefined;
+  streamId: string | undefined;
   range: Range;
   children?: ReactNode;
 }) {
@@ -19,13 +23,23 @@ export function PriceChart({
     time: number;
   }>();
   const [announcement, setAnnouncement] = useState("");
-  const { host, showPoint } = usePriceChart(candles, range, setInspection);
+  const { host, showPoint } = usePriceChart(
+    candles,
+    tail,
+    range,
+    `${symbol}:${range}:${streamId ?? ""}`,
+    setInspection,
+  );
   const inspectedTime =
     inspection && inspection.candles === candles ? inspection.time : undefined;
   const inspectedIndex =
     candles?.findIndex((candle) => candle.time === inspectedTime) ?? -1;
-  const last = candles?.at(-1);
-  const current = candles?.[inspectedIndex] ?? last;
+  const lastIndex = (candles?.length ?? 0) - 1;
+  const last = tail ?? candles?.at(-1);
+  const current =
+    inspectedIndex >= 0 && inspectedIndex < lastIndex
+      ? candles?.[inspectedIndex]
+      : last;
 
   function inspectKey(event: KeyboardEvent<HTMLElement>) {
     if (!candles?.length) return;
@@ -48,7 +62,8 @@ export function PriceChart({
         return;
     }
     event.preventDefault();
-    const candle = candles[Math.min(candles.length - 1, Math.max(position, 0))];
+    const index = Math.min(lastIndex, Math.max(position, 0));
+    const candle = index === lastIndex ? last : candles[index];
     if (candle) {
       setInspection({ candles, time: candle.time });
       showPoint(candle);

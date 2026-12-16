@@ -22,7 +22,9 @@ export const isIntraday = (range: Range) =>
 
 export function usePriceChart(
   candles: Candle[] | undefined,
+  tail: Candle | undefined,
   range: Range,
+  datasetKey: string,
   onInspect: (point: Inspection | undefined) => void,
 ) {
   const host = useRef<HTMLDivElement>(null);
@@ -30,7 +32,10 @@ export function usePriceChart(
     chart: IChartApi;
     series: ISeriesApi<"Line">;
   } | null>(null);
-  const plottedCandles = useRef<Candle[] | undefined>(undefined);
+  const plottedClose = useRef<number | undefined>(undefined);
+  const plotted = useRef<{ candles: Candle[]; key: string } | undefined>(
+    undefined,
+  );
 
   useEffect(() => {
     if (!host.current) return;
@@ -63,7 +68,7 @@ export function usePriceChart(
     chartState.current = { chart, series };
 
     function inspect(event: MouseEventParams) {
-      const data = plottedCandles.current;
+      const data = plotted.current?.candles;
       onInspect(
         data && typeof event.time === "number" && event.seriesData.has(series)
           ? { candles: data, time: event.time }
@@ -83,8 +88,12 @@ export function usePriceChart(
     const handle = chartState.current;
     if (!handle) return;
     const intraday = isIntraday(range);
-    plottedCandles.current = candles;
-    handle.chart.clearCrosshairPosition();
+    const previous = plotted.current;
+    const replace = previous?.key !== datasetKey;
+    const scale = handle.chart.timeScale();
+    const previousWindow = replace ? null : scale.getVisibleRange();
+    plotted.current = candles ? { candles, key: datasetKey } : undefined;
+    if (replace) handle.chart.clearCrosshairPosition();
     handle.chart.applyOptions({
       timeScale: { timeVisible: intraday },
       localization: {
@@ -94,14 +103,37 @@ export function usePriceChart(
             : String(time),
       },
     });
+    plottedClose.current = undefined;
     handle.series.setData(
       candles?.map((candle) => ({
         time: candle.time as UTCTimestamp,
         value: candle.closeCents / 100,
       })) ?? [],
     );
-    if (candles?.length) handle.chart.timeScale().fitContent();
-  }, [candles, range]);
+    if (candles?.length && replace) scale.fitContent();
+    else if (
+      previousWindow &&
+      previous &&
+      Number(previousWindow.to) < (previous.candles.at(-1)?.time ?? 0)
+    ) {
+      scale.setVisibleRange(previousWindow);
+    }
+  }, [candles, range, datasetKey]);
+
+  const projectedClose = tail?.closeCents;
+  const last = candles?.at(-1);
+  const lastTime = last?.time;
+  const baseClose = last?.closeCents;
+  useEffect(() => {
+    const changed = projectedClose !== plottedClose.current;
+    plottedClose.current = projectedClose;
+    if (changed && lastTime !== undefined && baseClose !== undefined) {
+      chartState.current?.series.update({
+        time: lastTime as UTCTimestamp,
+        value: (projectedClose ?? baseClose) / 100,
+      });
+    }
+  }, [candles, datasetKey, lastTime, baseClose, projectedClose]);
 
   function showPoint(candle: Candle) {
     const handle = chartState.current;

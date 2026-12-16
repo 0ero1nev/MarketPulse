@@ -1,6 +1,6 @@
 # REST and WebSocket contract
 
-The executable schema is [packages/shared/src/index.ts](../packages/shared/src/index.ts). This document specifies the running M1 server and the planned M2–M3 consumers.
+The executable schema is [packages/shared/src/index.ts](../packages/shared/src/index.ts). This document specifies the running server and browser client.
 
 ## Conventions
 
@@ -51,10 +51,10 @@ The server accepts 1–100 symbols per request, treats duplicates as one symbol,
 
 The server accepts command-line clients without an Origin header and requires browser Origin hosts to match the request Host. Preserve the public Host when proxying upgrades and configure rate limits at the public deployment boundary. The server sends native WebSocket ping frames every 15 seconds and terminates clients that have missed pongs for at least 40 seconds at a heartbeat check. The JSON heartbeat in the table is available to the browser application for its own staleness checks. During shutdown, the server sends a 1001 close and allows up to one second for the handshake.
 
-## Planned browser connection lifecycle and reconciliation
+## Browser connection lifecycle and reconciliation
 
-1. Create one app-owned socket. Track symbol interest counts and send updates when counts cross zero. On each open, restore currently desired symbols and ping immediately. Continue pinging every 15 seconds. A valid matching pong resets retry attempts. Treat 40 seconds without a valid matching pong as stale, measured from open or the last matching pong.
-2. Clean up listeners and timers on disconnect or disposal. Retry with jittered exponential delays capped at 30 seconds. Use a connection generation to ignore events from replaced sockets. Keep the last validated quotes visible during an outage and expose the connection state.
-3. Establish stream identity from the first valid snapshot on the current socket. Ignore updates until that snapshot. When a subsequent connection establishes a different stream, clear old live quotes and invalidate old REST snapshots and histories. Discard late data for an incompatible stream once a new stream is established.
-4. For the same symbol and stream, a newer live revision supersedes REST. If REST holds a higher revision in that same stream, display it until live catches up. Use REST for symbols without a live quote when its stream matches, or while no socket stream has been established. Comparisons across stream IDs are undefined.
-5. For the visible chart, buffer updates while its history loads and replay only same-stream revisions newer than `throughSequence`. Apply contiguous ticks to the current bucket's close and extrema. On a bucket boundary, sequence gap, or reconnect snapshot ahead of history, refetch authoritative candles and reconcile buffered revisions against the new watermark. The quote stream carries no volume deltas. Preserve OHLCV accuracy with authoritative history refreshes and render live prices through the close series.
+1. Create one app-owned socket. Track symbol interest counts and batch membership changes when counts cross zero. On each open, restore currently desired symbols and ping immediately. Continue pinging every 15 seconds. A valid matching pong resets retry attempts. Treat 40 seconds without a valid matching pong as stale, measured from open or the last matching pong.
+2. Clean up listeners and timers on disconnect or disposal. Retry with jittered exponential delays capped at 30 seconds. Use connection identity to ignore events from replaced sockets. A browser online event can advance a pending retry. Keep the last validated quotes visible during an outage and expose the connection state.
+3. Establish stream identity from the first valid snapshot on the current socket. Accept price updates only for requested symbols confirmed by a snapshot on that connection. When a subsequent connection establishes a different stream, clear old live quotes and invalidate old REST snapshots and histories. Discard late data for an incompatible stream once a new stream is established.
+4. For the same symbol and stream, a newer live revision supersedes REST. Display REST when its same-stream revision is equal or newer. Use REST for symbols without a live quote when its stream matches, or while no socket stream has been established. Comparisons across stream IDs are undefined.
+5. Keep a bounded journal of 32 revisions per symbol. The visible chart replays same-stream revisions newer than `throughSequence` when history arrives. Apply contiguous ticks to the current bucket's close and extrema. On a bucket boundary, sequence gap, or reconnect snapshot ahead of history, refetch authoritative candles and reconcile buffered revisions against the new watermark. The quote stream carries no volume deltas. Preserve OHLCV accuracy with authoritative history refreshes and render live prices through the close series.

@@ -3,11 +3,18 @@ import { StatusPanel } from "../components/status-panel";
 import { MarketBreadth } from "../features/market/market-breadth";
 import { StockDirectory } from "../features/market/stock-directory";
 import { stocksQuery } from "../services/api/market";
+import { useMarketInterest } from "../services/websocket/use-market-interest";
+import { useMarketStore } from "../stores/market-store";
 import { timeLabel } from "../utils/market-format";
 
 export function MarketPage() {
   const query = useQuery(stocksQuery());
   const stocks = query.data?.stocks;
+  const restStream = query.data?.streamId;
+  const showSnapshot = useMarketStore(
+    (state) => !state.streamId || state.streamId === restStream,
+  );
+  useMarketInterest(stocks?.map(({ stock }) => stock.symbol) ?? []);
   const snapshotTime = stocks?.reduce(
     (latest, { quote }) => Math.max(latest, quote.asOfMs),
     0,
@@ -20,7 +27,7 @@ export function MarketPage() {
           <h1>
             Market <span>overview</span>
           </h1>
-          {snapshotTime ? (
+          {showSnapshot && snapshotTime ? (
             <p>
               Snapshot at{" "}
               <time dateTime={new Date(snapshotTime).toISOString()}>
@@ -29,16 +36,18 @@ export function MarketPage() {
             </p>
           ) : null}
         </div>
-        {stocks?.length ? <MarketBreadth stocks={stocks} /> : null}
+        {stocks?.length && restStream ? (
+          <MarketBreadth stocks={stocks} streamId={restStream} />
+        ) : null}
       </div>
-      {stocks ? (
+      {stocks && restStream ? (
         <>
           {query.isError && (
             <p className="inline-message" role="status">
               Refresh failed. Showing the last available snapshot.
             </p>
           )}
-          <StockDirectory stocks={stocks}>
+          <StockDirectory stocks={stocks} streamId={restStream}>
             <button
               className="button"
               type="button"

@@ -7,6 +7,10 @@ import {
 } from "@marketpulse/shared";
 import { queryOptions } from "@tanstack/react-query";
 
+import { useMarketStore } from "../../stores/market-store";
+
+export const marketQueryKey = ["market"] as const;
+
 export class MarketApiError extends Error {
   constructor(
     message: string,
@@ -17,7 +21,7 @@ export class MarketApiError extends Error {
   }
 }
 
-async function request<T>(
+async function request<T extends { streamId: string }>(
   path: string,
   schema: { parse(input: unknown): T },
   signal: AbortSignal,
@@ -36,7 +40,12 @@ async function request<T>(
     );
   }
   const payload: unknown = await response.json();
-  return schema.parse(payload);
+  const data = schema.parse(payload);
+  const active = useMarketStore.getState().streamId;
+  if (active && data.streamId !== active) {
+    throw new Error("REST data belongs to a different market stream");
+  }
+  return data;
 }
 
 const stockPath = (symbol: string) =>
@@ -44,14 +53,14 @@ const stockPath = (symbol: string) =>
 
 export const stocksQuery = () =>
   queryOptions({
-    queryKey: ["market", "stocks"],
+    queryKey: [...marketQueryKey, "stocks"],
     queryFn: ({ signal }) =>
       request("/api/stocks", stocksResponseSchema, signal),
   });
 
 export const stockQuery = (symbol: string) =>
   queryOptions({
-    queryKey: ["market", "stock", symbol],
+    queryKey: [...marketQueryKey, "stock", symbol],
     async queryFn({ signal }) {
       const result = await request(
         stockPath(symbol),
@@ -67,7 +76,7 @@ export const stockQuery = (symbol: string) =>
 
 export const historyQuery = (symbol: string, range: Range) =>
   queryOptions({
-    queryKey: ["market", "history", symbol, range],
+    queryKey: [...marketQueryKey, "history", symbol, range],
     staleTime: 30_000,
     async queryFn({ signal }) {
       const result = await request(

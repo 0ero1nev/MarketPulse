@@ -1,6 +1,6 @@
 # MarketPulse
 
-MarketPulse is a full-stack simulated stock dashboard. Browse and sort REST-backed quotes for 12 stocks, inspect six historical ranges, and save a browser-local watchlist. The responsive interface uses the cream, yellow, and cobalt theme adapted from Web3RPG. The backend already broadcasts simulated prices over WebSocket. The browser live feed is scheduled for M3.
+MarketPulse is a full-stack simulated stock dashboard. Browse, search, and sort live quotes for 12 stocks, inspect six chart ranges, and save a browser-local watchlist. The responsive interface uses the cream, yellow, and cobalt theme adapted from Web3RPG. The browser starts with REST snapshots and follows a shared WebSocket feed. It preserves the last known prices while reconnecting.
 
 ## Getting started
 
@@ -34,7 +34,7 @@ The production web output is `apps/web/dist/`; the server output is `apps/server
 
 ## Architecture and decisions
 
-- **Web** uses React, strict TypeScript, Vite and Tailwind. React Router handles navigation, TanStack Query caches validated REST data, Zustand persists saved symbols, and Lightweight Charts renders the historical close series.
+- **Web** uses React, strict TypeScript, Vite and Tailwind. React Router handles navigation, TanStack Query caches validated REST data, Zustand owns live quotes and saved symbols, and Lightweight Charts updates the current historical close in place.
 - **Server** uses Node.js and Fastify, with a ws endpoint on the same listener. One in-memory provider owns prices and historical candles for 12 US equities and runs without market data credentials.
 - **Shared** defines Zod schemas for stock metadata, integer-cent quotes, OHLCV, HTTP responses, and versioned messages.
 

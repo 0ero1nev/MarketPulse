@@ -1,5 +1,7 @@
-import type { StockWithQuote } from "@marketpulse/shared";
-import { useRef, useState, type ReactNode } from "react";
+import type { Quote, StockWithQuote } from "@marketpulse/shared";
+import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useShallow } from "zustand/react/shallow";
+import { selectQuote, useMarketStore } from "../../stores/market-store";
 import { StatusPanel } from "../../components/status-panel";
 import { relativeChange } from "../../utils/market-format";
 import { StockTable, type SortColumn, type SortDirection } from "./stock-table";
@@ -15,22 +17,21 @@ const sorts = {
 type Sort = keyof typeof sorts;
 
 const stockOrder = new Intl.Collator("en-US");
-const comparators: Record<
-  SortColumn,
-  (a: StockWithQuote, b: StockWithQuote) => number
-> = {
-  symbol: (a, b) => stockOrder.compare(a.stock.symbol, b.stock.symbol),
-  name: (a, b) => stockOrder.compare(a.stock.name, b.stock.name),
-  price: (a, b) => a.quote.priceCents - b.quote.priceCents,
-  change: (a, b) => relativeChange(a.quote) - relativeChange(b.quote),
+const bySymbol = (a: StockWithQuote, b: StockWithQuote) =>
+  stockOrder.compare(a.stock.symbol, b.stock.symbol);
+const readValue = {
+  price: (quote: Quote) => quote.priceCents,
+  change: relativeChange,
 };
 
 export function StockDirectory({
   stocks,
+  streamId,
   children,
   title = "Stock directory",
 }: {
   stocks: StockWithQuote[];
+  streamId: string;
   children?: ReactNode;
   title?: string;
 }) {
@@ -39,15 +40,40 @@ export function StockDirectory({
   const [sort, setSort] = useState<Sort>("ticker");
   const [column, direction] = sorts[sort];
   const term = search.trim().toLowerCase();
-  const matching = stocks.filter(
-    ({ stock }) =>
-      stock.symbol.toLowerCase().includes(term) ||
-      stock.name.toLowerCase().includes(term),
+  const matching = useMemo(
+    () =>
+      stocks.filter(
+        ({ stock }) =>
+          stock.symbol.toLowerCase().includes(term) ||
+          stock.name.toLowerCase().includes(term),
+      ),
+    [stocks, term],
   );
-  const ordered = matching.sort(
-    (a, b) =>
-      comparators[column](a, b) * (direction === "ascending" ? 1 : -1) ||
-      comparators.symbol(a, b),
+
+  const multiplier = direction === "ascending" ? 1 : -1;
+  const stableOrder = useMemo(() => {
+    if (column === "price" || column === "change") return matching;
+    return [...matching].sort(
+      (a, b) =>
+        (column === "name"
+          ? stockOrder.compare(a.stock.name, b.stock.name)
+          : bySymbol(a, b)) * multiplier || bySymbol(a, b),
+    );
+  }, [column, matching, multiplier]);
+  const ordered = useMarketStore(
+    useShallow((state) => {
+      if (column === "symbol" || column === "name") return stableOrder;
+      return [...stableOrder].sort((a, b) => {
+        const first = selectQuote(state, a.stock.symbol, a.quote, streamId);
+        const second = selectQuote(state, b.stock.symbol, b.quote, streamId);
+        if (first && second)
+          return (
+            (readValue[column](first) - readValue[column](second)) *
+              multiplier || bySymbol(a, b)
+          );
+        return first ? -1 : second ? 1 : bySymbol(a, b);
+      });
+    }),
   );
 
   return (
@@ -87,6 +113,7 @@ export function StockDirectory({
       {ordered.length ? (
         <StockTable
           stocks={ordered}
+          streamId={streamId}
           sortColumn={column}
           sortDirection={direction}
         />

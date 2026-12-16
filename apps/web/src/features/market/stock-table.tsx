@@ -1,22 +1,17 @@
 import type { StockWithQuote } from "@marketpulse/shared";
-import { Link } from "react-router";
-import { WatchButton } from "../watchlist/watch-button";
-import {
-  changeLabel,
-  direction,
-  price,
-  priceChange,
-} from "../../utils/market-format";
+import { StockRow } from "./stock-row";
 
 export type SortColumn = "symbol" | "name" | "price" | "change";
 export type SortDirection = "ascending" | "descending";
 
 export function StockTable({
   stocks,
+  streamId,
   sortColumn,
   sortDirection,
 }: {
   stocks: StockWithQuote[];
+  streamId: string;
   sortColumn: SortColumn;
   sortDirection: SortDirection;
 }) {
@@ -54,25 +49,12 @@ export function StockTable({
         </tr>
       </thead>
       <tbody>
-        {stocks.map(({ stock, quote }) => (
-          <tr key={stock.symbol}>
-            <th scope="row">
-              <Link
-                className="stock-link"
-                to={`/stocks/${encodeURIComponent(stock.symbol)}`}
-              >
-                <span className="ticker">{stock.symbol}</span>{" "}
-                <span className="company">{stock.name}</span>
-              </Link>
-            </th>
-            <td className="numeric">{price(quote.priceCents)}</td>
-            <td className={`numeric ${direction(priceChange(quote))}`}>
-              {changeLabel(quote)}
-            </td>
-            <td className="star-column">
-              <WatchButton symbol={stock.symbol} />
-            </td>
-          </tr>
+        {stocks.map((listing) => (
+          <StockRow
+            key={listing.stock.symbol}
+            listing={listing}
+            streamId={streamId}
+          />
         ))}
       </tbody>
     </table>

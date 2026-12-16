@@ -51,3 +51,15 @@ Component tests exposed that the ticker and company were announced as one word. 
 - A separate Chrome run verified the skip link, all six chart ranges, and layouts at 1366, 390, and 320 pixels. Codex captured desktop market, detail, and watchlist screenshots and a mobile detail screenshot.
 
 M2 shows REST snapshots. Streaming quotes, browser WebSocket connection status, reconnect behavior, and incremental chart updates are planned for M3.
+
+## M3 · Live market integration
+
+The user approved M3 and asked for the centralized WebSocket client, subscription lifecycle, reconnect strategy, live Zustand store, incremental charts, and tests. Codex applied the architecture, websocket-development, react-development, ui-development, testing, and code-review skills. No human or independent agent review is recorded.
+
+Codex kept the REST cache separate from normalized live quotes. One socket tracks view interests and makes each connection generation accountable for its own listeners and timers. The store retains a bounded revision journal for chart reconciliation. Compared with replacing the chart series on every tick, the adapter updates the last compatible point and requests REST history when it cannot reconstruct a candle from contiguous ticks. The chart retains authoritative volume from its latest history read.
+
+An initial type check caught use of an array method outside the project's ES2022 type target. The final sort clones the rows before sorting. A React Profiler test verifies that an unrelated row and a row whose displayed quote is unchanged do not commit on a tick.
+
+- `pnpm check` passed with formatting, lint, strict type checking, 42 Vitest tests, and production builds.
+- `PLAYWRIGHT_USE_SYSTEM_CHROME=1 pnpm test:e2e` passed six tests against the built frontend and backend. Both browser profiles received real live prices, retained a quote during a forced disconnect, and resumed quote and chart updates on reconnect.
+- A separate desktop Chrome run restarted Fastify. The page retained the last quote while disconnected, recognized the new stream, refreshed chart history, and resumed live updates.

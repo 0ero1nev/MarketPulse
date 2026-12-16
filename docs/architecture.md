@@ -22,11 +22,15 @@ Fastify runs the provider lifecycle. The ws server shares its HTTP listener, clo
 | Router or local component state | Page, search, sort, and chart range as appropriate                                      |
 | Shared WebSocket client         | Socket, connection generation, symbol interest counts, heartbeat, and retry timers      |
 
-M2 displays REST snapshots. The API functions validate response shapes and check the requested symbol and range. Query keys isolate history by symbol and range, and fetch consumes TanStack Query's abort signal. React Router uses `/`, `/stocks/:symbol`, and `/watchlist`. Stock detail saves the active range in `?range=` for reloads and direct links. Each watch button selects membership for its own symbol. The store writes only symbols into localStorage and validates persisted values during initialization. [TanStack Query cancellation](https://tanstack.com/query/latest/docs/framework/react/guides/query-cancellation)
+The API functions validate response shapes and check the requested symbol and range. Query keys isolate history by symbol and range, and fetch consumes TanStack Query's abort signal. React Router uses `/`, `/stocks/:symbol`, and `/watchlist`. Stock detail saves the active range in `?range=` for reloads and direct links. Each watch button selects membership for its own symbol. The store writes only symbols into localStorage and validates persisted values during initialization. [TanStack Query cancellation](https://tanstack.com/query/latest/docs/framework/react/guides/query-cancellation)
 
 The detail route loads the chart code on demand. The adapter owns chart creation, automatic resizing, the crosshair listener, and disposal. A new REST dataset replaces the close series, and a range switch clears the old data while the new query loads. The same readout supports pointer and keyboard inspection in UTC. TradingView attribution stays visible. [Lightweight Charts](https://tradingview.github.io/lightweight-charts/docs/)
 
-M3 will apply quote precedence from the [protocol](protocol.md), subscribe rows to their own live quotes, and incrementally update the newest compatible close while preserving the visible window.
+One socket client owns connections and timers. Views register symbol interests, and the client reconciles subscription changes after the current React commit. Zustand publishes accepted quotes in a single store update per frame and retains a bounded 32-revision journal per symbol. A stock row selects its effective quote and movement. Market breadth listens for count changes. Numeric sorting recomputes live order while the shallow order selector and memoized rows avoid commits when the order and their own prices are unchanged.
+
+Quote selectors enforce the [protocol's stream and sequence rules](protocol.md) independently of REST request timing. A new stream clears live state, gates incompatible cached quotes and history, cancels old requests, and refreshes active market queries.
+
+The chart projects contiguous same-bucket updates above the REST watermark. It holds the authoritative series through missing data and requests history at a sequence gap, reconnect snapshot, or candle rollover. The adapter updates the latest point with `series.update` and preserves the visible window during ticks. Larger or revised history datasets are reapplied when the REST reconciliation completes.
 
 ## Application layout
 
