@@ -37,3 +37,17 @@ M1 retains market state in memory, rebuilds it on restart, and has no browser ma
 The user requested the Pokémon-inspired style from their previous Web3RPG project. Codex inspected the local Persona and Copilot styles, adapted their cream, yellow, cobalt, and navy palette into MarketPulse tokens, and updated the design requirements for Market, Stock Detail, and Watchlist. The shell now previews the market and detail layout with labeled sample data.
 
 `pnpm check` passed with 23 Vitest tests, and both Playwright smoke tests passed in installed Chrome. Desktop and mobile screenshots were captured from the production bundle. Layout and horizontal overflow were checked at 1260, 390, and 320 pixels.
+
+## M2 · Frontend
+
+The follow-up prompt authorized M2 and asked for the design system, responsive shell, stock list, historical chart, and watchlist. Codex applied the architecture, react-development, ui-development, testing, and code-review skills. The visual direction follows the user's earlier Web3RPG request. No human or independent agent review is recorded.
+
+The UI uses validated REST queries and a lazy-loaded chart adapter. The selected range is shareable in the URL. Watchlist state is independent of quote data, with validated symbols persisted in localStorage. The chart's UTC readout supports keyboard inspection alongside pointer use.
+
+Component tests exposed that the ticker and company were announced as one word. The stock link now separates their text. A browser test exposed an unclickable chart retry overlay. The chart is inert while an error or loading state covers it.
+
+- `pnpm check` passed with formatting, lint, strict type checking, 29 Vitest tests, and all production builds.
+- `PLAYWRIGHT_USE_SYSTEM_CHROME=1 pnpm test:e2e` passed four tests against the built web and backend. It covered navigation, the chart range selector and keyboard interaction, watchlist persistence, and chart retry on desktop and mobile.
+- A separate Chrome run verified the skip link, all six chart ranges, and layouts at 1366, 390, and 320 pixels. Codex captured desktop market, detail, and watchlist screenshots and a mobile detail screenshot.
+
+M2 shows REST snapshots. Streaming quotes, browser WebSocket connection status, reconnect behavior, and incremental chart updates are planned for M3.

@@ -22,7 +22,11 @@ Fastify runs the provider lifecycle. The ws server shares its HTTP listener, clo
 | Router or local component state | Page, search, sort, and chart range as appropriate                                      |
 | Shared WebSocket client         | Socket, connection generation, symbol interest counts, heartbeat, and retry timers      |
 
-Apply quote precedence from the [protocol](protocol.md) during selection. A row selects its own symbol and favorite state. Use stable keys and isolate table ordering. Live price sorts can update list order when needed. Pass abort signals into history fetches and bind chart callbacks to the active symbol and range. The chart adapter owns instance creation, resize, crosshair, and disposal. Replace the dataset on a range change or reconciliation. Use an incremental series update for a compatible newest close and preserve the visible window during streaming. Keep TradingView attribution visible. [Lightweight Charts release notes](https://tradingview.github.io/lightweight-charts/docs/release-notes)
+M2 displays REST snapshots. The API functions validate response shapes and check the requested symbol and range. Query keys isolate history by symbol and range, and fetch consumes TanStack Query's abort signal. React Router uses `/`, `/stocks/:symbol`, and `/watchlist`. Stock detail saves the active range in `?range=` for reloads and direct links. Each watch button selects membership for its own symbol. The store writes only symbols into localStorage and validates persisted values during initialization. [TanStack Query cancellation](https://tanstack.com/query/latest/docs/framework/react/guides/query-cancellation)
+
+The detail route loads the chart code on demand. The adapter owns chart creation, automatic resizing, the crosshair listener, and disposal. A new REST dataset replaces the close series, and a range switch clears the old data while the new query loads. The same readout supports pointer and keyboard inspection in UTC. TradingView attribution stays visible. [Lightweight Charts](https://tradingview.github.io/lightweight-charts/docs/)
+
+M3 will apply quote precedence from the [protocol](protocol.md), subscribe rows to their own live quotes, and incrementally update the newest compatible close while preserving the visible window.
 
 ## Application layout
 

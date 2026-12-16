@@ -10,11 +10,17 @@ export default defineConfig({
       ? { channel: "chrome" }
       : {}),
   },
-  webServer: {
-    command:
-      "pnpm --filter @marketpulse/web build && pnpm --filter @marketpulse/web preview --host 127.0.0.1 --port 4173 --strictPort",
-    url: origin,
-  },
+  webServer: [
+    {
+      command: "pnpm --filter @marketpulse/server start",
+      url: "http://127.0.0.1:3001/api/health",
+    },
+    {
+      command:
+        "pnpm --filter @marketpulse/web preview --host 127.0.0.1 --port 4173 --strictPort",
+      url: origin,
+    },
+  ],
   projects: [
     { name: "desktop-chromium", use: { ...devices["Desktop Chrome"] } },
     {

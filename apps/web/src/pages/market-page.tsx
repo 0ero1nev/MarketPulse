@@ -1,0 +1,78 @@
+import { useQuery } from "@tanstack/react-query";
+import { StatusPanel } from "../components/status-panel";
+import { MarketBreadth } from "../features/market/market-breadth";
+import { StockDirectory } from "../features/market/stock-directory";
+import { stocksQuery } from "../services/api/market";
+import { timeLabel } from "../utils/market-format";
+
+export function MarketPage() {
+  const query = useQuery(stocksQuery());
+  const stocks = query.data?.stocks;
+  const snapshotTime = stocks?.reduce(
+    (latest, { quote }) => Math.max(latest, quote.asOfMs),
+    0,
+  );
+
+  return (
+    <>
+      <div className="page-heading market-heading">
+        <div>
+          <h1>
+            Market <span>overview</span>
+          </h1>
+          {snapshotTime ? (
+            <p>
+              Snapshot at{" "}
+              <time dateTime={new Date(snapshotTime).toISOString()}>
+                {timeLabel(snapshotTime)} UTC
+              </time>
+            </p>
+          ) : null}
+        </div>
+        {stocks?.length ? <MarketBreadth stocks={stocks} /> : null}
+      </div>
+      {stocks ? (
+        <>
+          {query.isError && (
+            <p className="inline-message" role="status">
+              Refresh failed. Showing the last available snapshot.
+            </p>
+          )}
+          <StockDirectory stocks={stocks}>
+            <button
+              className="button"
+              type="button"
+              disabled={query.isFetching}
+              onClick={() => void query.refetch()}
+            >
+              {query.isFetching ? "Refreshing…" : "Refresh data"}
+            </button>
+          </StockDirectory>
+        </>
+      ) : (
+        <div className="panel">
+          {query.isError ? (
+            <StatusPanel title="Market data couldn't load" kind="error">
+              <button
+                className="button"
+                type="button"
+                onClick={() => void query.refetch()}
+              >
+                Try again
+              </button>
+            </StatusPanel>
+          ) : (
+            <StatusPanel
+              title={
+                query.isPaused
+                  ? "Waiting for a network connection…"
+                  : "Loading market data…"
+              }
+              kind="loading"
+            />
+          )}
+        </div>
+      )}
+    </>
+  );
+}

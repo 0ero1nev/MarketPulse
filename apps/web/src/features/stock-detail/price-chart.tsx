@@ -1,0 +1,96 @@
+import type { Candle, Range } from "@marketpulse/shared";
+import { useState, type KeyboardEvent, type ReactNode } from "react";
+import { dateLabel, price } from "../../utils/market-format";
+import { isIntraday, usePriceChart } from "./use-price-chart";
+
+export function PriceChart({
+  symbol,
+  candles,
+  range,
+  children,
+}: {
+  symbol: string;
+  candles: Candle[] | undefined;
+  range: Range;
+  children?: ReactNode;
+}) {
+  const [inspection, setInspection] = useState<{
+    candles: Candle[];
+    time: number;
+  }>();
+  const [announcement, setAnnouncement] = useState("");
+  const { host, showPoint } = usePriceChart(candles, range, setInspection);
+  const inspectedTime =
+    inspection && inspection.candles === candles ? inspection.time : undefined;
+  const inspectedIndex =
+    candles?.findIndex((candle) => candle.time === inspectedTime) ?? -1;
+  const last = candles?.at(-1);
+  const current = candles?.[inspectedIndex] ?? last;
+
+  function inspectKey(event: KeyboardEvent<HTMLElement>) {
+    if (!candles?.length) return;
+    const active = inspectedIndex < 0 ? candles.length - 1 : inspectedIndex;
+    let position = active;
+    switch (event.key) {
+      case "ArrowLeft":
+        position -= 1;
+        break;
+      case "ArrowRight":
+        position += 1;
+        break;
+      case "Home":
+        position = 0;
+        break;
+      case "End":
+        position = candles.length - 1;
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    const candle = candles[Math.min(candles.length - 1, Math.max(position, 0))];
+    if (candle) {
+      setInspection({ candles, time: candle.time });
+      showPoint(candle);
+      setAnnouncement(
+        `${price(candle.closeCents)} on ${dateLabel(candle.time * 1_000, isIntraday(range))} UTC`,
+      );
+    }
+  }
+
+  return (
+    <figure
+      className="chart"
+      aria-label={`${symbol} price chart`}
+      aria-describedby={current ? "chart-help chart-reading" : undefined}
+      tabIndex={current ? 0 : undefined}
+      onKeyDown={inspectKey}
+    >
+      <figcaption className="chart-caption">
+        {current && (
+          <p id="chart-reading" className="chart-reading numeric">
+            <strong>{price(current.closeCents)}</strong>
+            <span>
+              <time dateTime={new Date(current.time * 1_000).toISOString()}>
+                {dateLabel(current.time * 1_000, isIntraday(range))}
+              </time>{" "}
+              UTC
+            </span>
+          </p>
+        )}
+      </figcaption>
+      <span className="sr-only" role="status">
+        {announcement}
+      </span>
+      <div className="plot-frame">
+        <div className="chart-plot" ref={host} inert={Boolean(children)} />
+        {children && <div className="chart-overlay">{children}</div>}
+      </div>
+      {current && (
+        <p id="chart-help" className="chart-help">
+          Hover or use ← and → to inspect closing prices.
+        </p>
+      )}
+    </figure>
+  );
+}

@@ -23,6 +23,6 @@ Each milestone ends with review, documentation, verification, and a separate app
 
 - M0 covers wire schemas, the React shell, and the production bundle at desktop and mobile viewport sizes.
 - M1 covers seeded simulation, exact OHLCV aggregation, UTC rollover, HTTP validation and readiness, live subscription filtering, reconnect and resubscribe, heartbeat, and shutdown.
-- M2 plans React Testing Library coverage for list rendering and filtering, watchlist actions and persistence, loading and errors, and range selection.
+- M2 covers list rendering, search and sorting, watchlist persistence, loading and retry states, and cancellation when switching chart ranges. Playwright runs market, detail, and watchlist journeys against the built backend in desktop and mobile Chrome profiles.
 - M3 plans controlled tests for client reconnect delays, subscription bookkeeping, stale message ordering, live state, and chart reconciliation.
-- M4–M5 expand Playwright coverage to market navigation, chart ranges, favorites across reload, and visible live updates.
+- M4–M5 expand Playwright coverage to visible live updates, network interruptions, and responsive accessibility.

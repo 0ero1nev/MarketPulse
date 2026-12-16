@@ -23,7 +23,7 @@ Use the cream, yellow, and cobalt palette from Web3RPG's Persona and Copilot scr
 | Watchlist  | Use the same row rhythm and frame as Market. Use the filled star and its accessible pressed state to show saved stocks.                                                                                                     |
 | States     | Reserve yellow for selection and primary actions. Use dark green and red plus signs for price direction. Give loading, empty, offline, and error states the same panel treatment. Support visible focus and reduced motion. |
 
-The React shell presents the theme with labeled sample prices and a chart illustration. The interactive market, detail, and watchlist views belong to M2.
+Market, stock detail, and watchlist share the theme. M2 uses REST snapshots with refresh and retry states. The live feed and connection status are planned for M3.
 
 ## Scope assumptions
 

@@ -1,6 +1,6 @@
 # MarketPulse
 
-MarketPulse is a full-stack simulated stock dashboard. The product plan includes a searchable, sortable live market, stock details with six historical ranges, and a persistent browser watchlist. M1 delivers the simulated market provider, REST API, and WebSocket server. The React shell is ready for the product views in M2 and the live client in M3.
+MarketPulse is a full-stack simulated stock dashboard. Browse and sort REST-backed quotes for 12 stocks, inspect six historical ranges, and save a browser-local watchlist. The responsive interface uses the cream, yellow, and cobalt theme adapted from Web3RPG. The backend already broadcasts simulated prices over WebSocket. The browser live feed is scheduled for M3.
 
 ## Getting started
 
@@ -16,17 +16,17 @@ Open [the web app](http://127.0.0.1:5173). Fastify listens locally on port 3001.
 
 ## Build and verify
 
-| Command                                   | Purpose                                                                |
-| ----------------------------------------- | ---------------------------------------------------------------------- |
-| `pnpm dev`                                | Start Vite and Fastify in watch mode                                   |
-| `pnpm check`                              | Check formatting, lint, typecheck, run Vitest, and build all packages  |
-| `pnpm format`                             | Apply Prettier formatting                                              |
-| `pnpm test`                               | Run Vitest tests                                                       |
-| `pnpm exec playwright install chromium`   | Install the browser for Playwright                                     |
-| `pnpm test:e2e`                           | Test the production web bundle on desktop and mobile Chromium profiles |
-| `pnpm build`                              | Compile shared contracts and Fastify, and bundle the React SPA         |
-| `pnpm --filter @marketpulse/server start` | Run the built Fastify server                                           |
-| `pnpm --filter @marketpulse/web preview`  | Preview the built SPA locally                                          |
+| Command                                   | Purpose                                                                  |
+| ----------------------------------------- | ------------------------------------------------------------------------ |
+| `pnpm dev`                                | Start Vite and Fastify in watch mode                                     |
+| `pnpm check`                              | Check formatting, lint, typecheck, run Vitest, and build all packages    |
+| `pnpm format`                             | Apply Prettier formatting                                                |
+| `pnpm test`                               | Run Vitest tests                                                         |
+| `pnpm exec playwright install chromium`   | Install the browser for Playwright                                       |
+| `pnpm test:e2e`                           | Build and test the app and API with desktop and mobile Chromium profiles |
+| `pnpm build`                              | Compile shared contracts and Fastify, and bundle the React SPA           |
+| `pnpm --filter @marketpulse/server start` | Run the built Fastify server                                             |
+| `pnpm --filter @marketpulse/web preview`  | Preview the built SPA locally                                            |
 
 To use a locally installed Google Chrome for the browser checks, set `PLAYWRIGHT_USE_SYSTEM_CHROME=1`.
 
@@ -34,7 +34,7 @@ The production web output is `apps/web/dist/`; the server output is `apps/server
 
 ## Architecture and decisions
 
-- **Web** uses React, strict TypeScript, Vite and Tailwind. React Router, TanStack Query, Zustand, and Lightweight Charts are installed for the approved feature milestones.
+- **Web** uses React, strict TypeScript, Vite and Tailwind. React Router handles navigation, TanStack Query caches validated REST data, Zustand persists saved symbols, and Lightweight Charts renders the historical close series.
 - **Server** uses Node.js and Fastify, with a ws endpoint on the same listener. One in-memory provider owns prices and historical candles for 12 US equities and runs without market data credentials.
 - **Shared** defines Zod schemas for stock metadata, integer-cent quotes, OHLCV, HTTP responses, and versioned messages.
 
@@ -54,4 +54,4 @@ JS
 
 Read the [requirements](docs/requirements.md), [architecture](docs/architecture.md), [decisions](docs/decisions/), and [milestone plan](docs/development-plan.md) for scope and trade-offs. [AGENTS.md](AGENTS.md) documents the project skills and engineering workflow. The [AI-assisted development log](docs/ai-workflow.md) records actual usage and verification.
 
-The simulation runs 24/7 in UTC, emits a batch every two seconds, and starts a new stream on each server restart. Historical data is retained in memory, and the ALL range covers 730 days. The browser-local watchlist is planned for M2. Beyond the take-home scope, potential improvements include a real provider with exchange calendars, deployment observability, and account-backed watchlists.
+The simulation runs 24/7 in UTC, emits a batch every two seconds, and starts a new stream on each server restart. Historical data is retained in memory, and the ALL range covers 730 days. Watchlists persist in localStorage on the same browser and origin. Beyond the take-home scope, potential improvements include a real provider with exchange calendars, deployment observability, and account-backed watchlists.
