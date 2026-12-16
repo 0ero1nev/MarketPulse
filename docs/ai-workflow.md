@@ -31,3 +31,9 @@ An initial type check caught Fastify's unknown error type and an ambiguous Buffe
 - A separate smoke check ran the compiled server behind Vite preview. It verified health and 12 stocks, received a same-origin socket snapshot and live update, matched the update's sequence and close to ALL history, and observed close code 1001 on SIGTERM.
 
 M1 retains market state in memory, rebuilds it on restart, and has no browser market views or reconnect client. Those UI and client workflows remain for M2 and M3.
+
+## UI direction update
+
+The user requested the Pokémon-inspired style from their previous Web3RPG project. Codex inspected the local Persona and Copilot styles, adapted their cream, yellow, cobalt, and navy palette into MarketPulse tokens, and updated the design requirements for Market, Stock Detail, and Watchlist. The shell now previews the market and detail layout with labeled sample data.
+
+`pnpm check` passed with 23 Vitest tests, and both Playwright smoke tests passed in installed Chrome. Desktop and mobile screenshots were captured from the production bundle. Layout and horizontal overflow were checked at 1260, 390, and 320 pixels.

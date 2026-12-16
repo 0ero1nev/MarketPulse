@@ -12,7 +12,18 @@ MarketPulse helps a user scan a simulated US equity market, inspect individual s
 
 ## Layout and design
 
-Use a restrained navy palette, legible system typography, tabular prices, thin separators, and a prominent simulated-feed status. Put Market and Watchlist in a compact desktop navigation rail with a scan-friendly stock table. On phones use compact top navigation and keep the ticker, price, change, and star usable without horizontal scrolling. In detail views give the chart priority and place metadata below it. Use consistent surface, spacing, radius, shadow, and semantic color tokens. Provide a text summary alongside the chart. Check focus indicators, contrast, small-screen range controls, and touch targets during M4.
+Use the cream, yellow, and cobalt palette from Web3RPG's Persona and Copilot screens. The retro handheld RPG style comes from navy outlines, solid offset shadows, compact rectangular controls, and monospace labels. Use original MarketPulse branding.
+
+| Element    | Treatment                                                                                                                                                                                                                   |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Surfaces   | Cream canvas, paper panels, deep navy text and outlines, pale blue section headers.                                                                                                                                         |
+| Navigation | Yellow top bar with Market and Watchlist, a visible simulated-data label, and connection status when the live client is active. Collapse to a compact layout on phones.                                                     |
+| Market     | Scan-friendly rows with ticker, company, price, signed change, and a keyboard-accessible watchlist star. Keep price and change visible at small widths.                                                                     |
+| Detail     | Present the quote and chart in a framed panel with timestamp and price labels. Range selectors use the same rectangular controls as navigation. Provide a chart summary and keep the metadata close to the chart.           |
+| Watchlist  | Use the same row rhythm and frame as Market. Use the filled star and its accessible pressed state to show saved stocks.                                                                                                     |
+| States     | Reserve yellow for selection and primary actions. Use dark green and red plus signs for price direction. Give loading, empty, offline, and error states the same panel treatment. Support visible focus and reduced motion. |
+
+The React shell presents the theme with labeled sample prices and a chart illustration. The interactive market, detail, and watchlist views belong to M2.
 
 ## Scope assumptions
 
