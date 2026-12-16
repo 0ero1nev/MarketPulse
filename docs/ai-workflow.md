@@ -14,6 +14,20 @@ The main choices were a single simulated market process, shared Zod contracts, i
 - Two Playwright smoke checks passed against the production web bundle using installed Google Chrome with desktop and Pixel 7 viewport profiles. The bundled browser download was stopped after the system Chrome run.
 - The host skill validator passed for all six skills.
 
-## Current limitations
+## M0 limitations
 
 M0 includes no market provider, HTTP market routes, socket server or client, or product views. Protocol recovery and simulation behavior will be verified against their implementations in later milestones. Browser coverage currently exercises the foundation at two viewport profiles.
+
+## M1 · Backend
+
+The follow-up prompt approved M1 and requested the shared contracts, simulated provider, REST API, WebSocket server, tests, and documentation. Codex applied the repository's architecture, websocket-development, testing, and code-review skills. No human or independent agent review is recorded.
+
+Codex implemented a deterministic testable simulation with a two-second tick cadence and retained OHLCV resolutions, then connected the Fastify and ws transports to the same revisions. It chose coarser bootstrap data for older periods after considering minute-level storage for the full history and independent per-range fixtures. Human review should focus on the synthetic price assumptions and same-origin proxy configuration for deployment.
+
+An initial type check caught Fastify's unknown error type and an ambiguous Buffer overload for ws data. The handlers now narrow both values explicitly.
+
+- The frozen install and `pnpm check` passed on Node 24.22.3 with pnpm 11.25.0. Vitest ran 23 tests across five files, covering the shared schemas, React shell, simulator, REST endpoints, and real WebSocket connections.
+- `PLAYWRIGHT_USE_SYSTEM_CHROME=1 pnpm test:e2e` passed both production-shell smoke tests on the desktop and Pixel 7 profiles.
+- A separate smoke check ran the compiled server behind Vite preview. It verified health and 12 stocks, received a same-origin socket snapshot and live update, matched the update's sequence and close to ALL history, and observed close code 1001 on SIGTERM.
+
+M1 retains market state in memory, rebuilds it on restart, and has no browser market views or reconnect client. Those UI and client workflows remain for M2 and M3.

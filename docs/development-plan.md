@@ -11,7 +11,7 @@ Each milestone ends with review, documentation, verification, and a separate app
 | M4 · UI and quality | Refine responsive and accessible interactions. Expand component and integration coverage. Review render frequency, snapshots, timers, and failure handling.                                                    |
 | M5 · Delivery       | Run all checks and Playwright journeys, verify desktop and phone layouts, complete deployment documentation, and document remaining limitations.                                                               |
 
-## Proposed M1 sequence
+## M1 implementation sequence
 
 1. Define the provider interface and stock fixtures. Use seeded random input and an injected UTC clock, and define bounds, cadence, retained buckets, and restart behavior.
 2. Bootstrap history into the opening quote, advance quote and candle state atomically, and verify exact OHLCV and quote consistency at candle and UTC day boundaries.
@@ -21,7 +21,8 @@ Each milestone ends with review, documentation, verification, and a separate app
 
 ## Verification coverage by layer
 
-- Unit tests cover simulation determinism, history, wire schemas, reconnect delay and subscription bookkeeping, ordering, market state, and watchlist persistence.
-- React Testing Library covers list rendering and live updates, watchlist actions, loading and errors, and range selection.
-- Integration tests cover REST contracts, socket subscription and reconnect, and REST/live consistency using the same provider.
-- Playwright covers market navigation, chart ranges, favorites across reload, and visible live updates. The M0 smoke tests cover the production bootstrap only.
+- M0 covers wire schemas, the React shell, and the production bundle at desktop and mobile viewport sizes.
+- M1 covers seeded simulation, exact OHLCV aggregation, UTC rollover, HTTP validation and readiness, live subscription filtering, reconnect and resubscribe, heartbeat, and shutdown.
+- M2 plans React Testing Library coverage for list rendering and filtering, watchlist actions and persistence, loading and errors, and range selection.
+- M3 plans controlled tests for client reconnect delays, subscription bookkeeping, stale message ordering, live state, and chart reconciliation.
+- M4–M5 expand Playwright coverage to market navigation, chart ranges, favorites across reload, and visible live updates.

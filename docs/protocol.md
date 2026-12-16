@@ -1,6 +1,6 @@
 # REST and WebSocket contract
 
-The executable schema is [packages/shared/src/index.ts](../packages/shared/src/index.ts). This document specifies behavior for the M1 server and M2–M3 consumers.
+The executable schema is [packages/shared/src/index.ts](../packages/shared/src/index.ts). This document specifies the running M1 server and the planned M2–M3 consumers.
 
 ## Conventions
 
@@ -11,7 +11,7 @@ The executable schema is [packages/shared/src/index.ts](../packages/shared/src/i
 
 ## HTTP
 
-All successes are HTTP 200 JSON. Use `Cache-Control: no-store` for these changing or stream-scoped responses.
+All successes are HTTP 200 JSON. The API responds with `Cache-Control: no-store`.
 
 | Request                                    | Response                                                            |
 | ------------------------------------------ | ------------------------------------------------------------------- |
@@ -22,7 +22,7 @@ All successes are HTTP 200 JSON. Use `Cache-Control: no-store` for these changin
 
 Invalid route parameters or query fields return 400 `INVALID_REQUEST`. Unknown symbols and API routes return 404 `NOT_FOUND`. Provider unavailability returns 503 `UNAVAILABLE`. Unexpected failures return 500 `INTERNAL`. Errors have the shape `{ error: { code, message } }`.
 
-History defaults to 1D. Return ascending, unique, UTC epoch-aligned bucket starts, including the current partial bucket. Include buckets intersecting the requested window. Each candle contains `time`, `openCents`, `highCents`, `lowCents`, `closeCents`, and nonnegative integer `volume`. `throughSequence` identifies the latest quote included in that atomic history read. Its closing price matches that quote.
+History defaults to 1D. It returns ascending, unique, UTC epoch-aligned bucket starts from the bucket intersecting the start of the window through the quote timestamp, including the current partial bucket. Unobserved buckets can be absent after a process pause. Each candle contains `time`, `openCents`, `highCents`, `lowCents`, `closeCents`, and nonnegative integer `volume`. `throughSequence` identifies the latest quote included in that atomic history read. Its closing price matches that quote.
 
 | Range | Lookback | Candle interval                    |
 | ----- | -------- | ---------------------------------- |
@@ -47,9 +47,11 @@ Upgrade `GET /ws` on the same origin. Frames are JSON text carrying `v: 1` and a
 | Server → client | `pong`         | Echo `nonce`.                                                                                                |
 | Server → client | `error`        | `code`, `message`. Codes are `INVALID_MESSAGE`, `UNKNOWN_SYMBOL`, `SUBSCRIPTION_LIMIT`, and `UNAVAILABLE`.   |
 
-Allow 1–100 symbols per request and at most 100 active symbols per client. Treat duplicates as one symbol. Reject invalid requests atomically, leaving existing subscriptions intact. Set a server payload limit, bound the outgoing buffer, and close slow connections so they can recover from a new snapshot. In public hosting, validate upgrade origins and configure rate limits at the deployment boundary.
+The server accepts 1–100 symbols per request, treats duplicates as one symbol, and allows up to 100 active symbols per client. Invalid subscription commands leave existing subscriptions intact. The inbound message limit is 4 KiB. An oversized frame closes the connection with code 1009. A slow connection is terminated if buffered output would exceed 64 KiB. Reconnect and send a new subscription to recover.
 
-## Connection lifecycle and reconciliation
+The server accepts command-line clients without an Origin header and requires browser Origin hosts to match the request Host. Preserve the public Host when proxying upgrades and configure rate limits at the public deployment boundary. The server sends native WebSocket ping frames every 15 seconds and terminates clients that have missed pongs for at least 40 seconds at a heartbeat check. The JSON heartbeat in the table is available to the browser application for its own staleness checks. During shutdown, the server sends a 1001 close and allows up to one second for the handshake.
+
+## Planned browser connection lifecycle and reconciliation
 
 1. Create one app-owned socket. Track symbol interest counts and send updates when counts cross zero. On each open, restore currently desired symbols and ping immediately. Continue pinging every 15 seconds. A valid matching pong resets retry attempts. Treat 40 seconds without a valid matching pong as stale, measured from open or the last matching pong.
 2. Clean up listeners and timers on disconnect or disposal. Retry with jittered exponential delays capped at 30 seconds. Use a connection generation to ignore events from replaced sockets. Keep the last validated quotes visible during an outage and expose the connection state.

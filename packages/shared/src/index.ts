@@ -2,6 +2,8 @@ import { z } from "zod";
 
 export const protocolVersion = 1;
 export const maxSubscriptionSymbols = 100;
+export const marketSocketPath = "/ws";
+export const maxClientMessageBytes = 4_096;
 export const heartbeatIntervalMs = 15_000;
 export const staleConnectionMs = 40_000;
 
@@ -142,6 +144,7 @@ export const serverMessageSchema = z.discriminatedUnion("type", [
 ]);
 
 export type Stock = z.infer<typeof stockSchema>;
+export type StockWithQuote = z.infer<typeof stockWithQuote>;
 export type Quote = z.infer<typeof quoteSchema>;
 export type Candle = z.infer<typeof candleSchema>;
 export type StocksResponse = z.infer<typeof stocksResponseSchema>;
@@ -151,3 +154,4 @@ export type HealthResponse = z.infer<typeof healthResponseSchema>;
 export type ApiError = z.infer<typeof apiErrorSchema>;
 export type ClientMessage = z.infer<typeof clientMessageSchema>;
 export type ServerMessage = z.infer<typeof serverMessageSchema>;
+export type SocketError = Extract<ServerMessage, { type: "error" }>;

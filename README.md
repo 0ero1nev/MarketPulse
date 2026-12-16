@@ -1,6 +1,6 @@
 # MarketPulse
 
-MarketPulse is a full-stack simulated stock dashboard. The product plan includes a searchable, sortable live market, stock details with six historical ranges, and a persistent browser watchlist. The current M0 foundation provides shared contracts, development tooling, and a minimal React and Fastify bootstrap. Market generation and the REST and WebSocket endpoints are scheduled for M1. The product views and live client follow in M2–M3.
+MarketPulse is a full-stack simulated stock dashboard. The product plan includes a searchable, sortable live market, stock details with six historical ranges, and a persistent browser watchlist. M1 delivers the simulated market provider, REST API, and WebSocket server. The React shell is ready for the product views in M2 and the live client in M3.
 
 ## Getting started
 
@@ -12,7 +12,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open [the web app](http://127.0.0.1:5173). Fastify listens locally on port 3001. The scaffold registers zero HTTP routes. Vite is configured to proxy `/api` and `/ws` for the next milestone.
+Open [the web app](http://127.0.0.1:5173). Fastify listens locally on port 3001. Vite proxies `/api` and `/ws` to Fastify. Try the [market snapshot](http://127.0.0.1:5173/api/stocks) or [AAPL history](http://127.0.0.1:5173/api/stocks/AAPL/history?range=1D).
 
 ## Build and verify
 
@@ -35,11 +35,23 @@ The production web output is `apps/web/dist/`; the server output is `apps/server
 ## Architecture and decisions
 
 - **Web** uses React, strict TypeScript, Vite and Tailwind. React Router, TanStack Query, Zustand, and Lightweight Charts are installed for the approved feature milestones.
-- **Server** uses Node.js and Fastify, with ws reserved for the shared server listener. One simulated provider will own prices and historical candles, with no market data credentials required.
+- **Server** uses Node.js and Fastify, with a ws endpoint on the same listener. One in-memory provider owns prices and historical candles for 12 US equities and runs without market data credentials.
 - **Shared** defines Zod schemas for stock metadata, integer-cent quotes, OHLCV, HTTP responses, and versioned messages.
 
-The planned REST routes are `GET /api/stocks`, `GET /api/stocks/:symbol`, `GET /api/stocks/:symbol/history?range=1D`, and `GET /api/health`. The planned WebSocket route is `/ws`. See the [protocol](docs/protocol.md) for field definitions, errors, message lifecycle, and recovery rules.
+The REST routes are `GET /api/stocks`, `GET /api/stocks/:symbol`, `GET /api/stocks/:symbol/history?range=1D`, and `GET /api/health`. The WebSocket route is `/ws`. See the [protocol](docs/protocol.md) for field definitions, errors, message lifecycle, and recovery rules.
+
+With the server running, use Node.js to subscribe to the simulated AAPL feed.
+
+```sh
+node --input-type=module <<'JS'
+const socket = new WebSocket("ws://127.0.0.1:3001/ws");
+socket.addEventListener("open", () => {
+  socket.send(JSON.stringify({ v: 1, type: "subscribe", symbols: ["AAPL"] }));
+});
+socket.addEventListener("message", ({ data }) => console.log(data));
+JS
+```
 
 Read the [requirements](docs/requirements.md), [architecture](docs/architecture.md), [decisions](docs/decisions/), and [milestone plan](docs/development-plan.md) for scope and trade-offs. [AGENTS.md](AGENTS.md) documents the project skills and engineering workflow. The [AI-assisted development log](docs/ai-workflow.md) records actual usage and verification.
 
-The planned simulation uses an always-running UTC clock and a browser-local watchlist. Each server restart begins a new stream. Beyond the take-home scope, potential improvements include a real provider with exchange calendars, deployment observability, and account-backed watchlists.
+The simulation runs 24/7 in UTC, emits a batch every two seconds, and starts a new stream on each server restart. Historical data is retained in memory, and the ALL range covers 730 days. The browser-local watchlist is planned for M2. Beyond the take-home scope, potential improvements include a real provider with exchange calendars, deployment observability, and account-backed watchlists.
