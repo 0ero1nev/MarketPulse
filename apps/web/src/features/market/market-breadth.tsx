@@ -35,11 +35,20 @@ export function MarketBreadth({
       <dl>
         <div>
           <dt>Advancing</dt>
-          <dd className="gain">↑ {rising}</dd>
+          <dd className="gain">
+            <span className="breadth-arrow" aria-hidden="true" />
+            <span>{rising}</span>
+          </dd>
         </div>
         <div>
           <dt>Declining</dt>
-          <dd className="loss">↓ {falling}</dd>
+          <dd className="loss">
+            <span
+              className="breadth-arrow breadth-arrow-down"
+              aria-hidden="true"
+            />
+            <span>{falling}</span>
+          </dd>
         </div>
         <div>
           <dt>Unchanged</dt>
