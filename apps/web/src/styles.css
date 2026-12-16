@@ -1,0 +1,20 @@
+@import "tailwindcss";
+
+@theme {
+  --color-background: #0c111b;
+  --color-surface: #151d2b;
+  --color-ink: #f1f5fb;
+  --color-muted: #a9b7ca;
+  --color-border: #334258;
+  --color-accent: #91baff;
+  --color-gain: #63dfab;
+  --color-loss: #ff8e9c;
+  --radius-panel: 0.75rem;
+  --shadow-panel: 0 1px 3px rgb(0 0 0 / 28%);
+}
+
+:root {
+  color-scheme: dark;
+  background: var(--color-background);
+  color: var(--color-ink);
+}
