@@ -1,13 +1,12 @@
 ---
 name: websocket-development
-description: Implement or change MarketPulse socket validation, subscription management, heartbeat, ordering, or reconnect behavior.
+description: Implement, debug, or review MarketPulse socket subscriptions, heartbeat, reconnect, stream ordering, and REST reconciliation.
 ---
 
-# Websocket development
+# Real-time WebSocket development
 
-Read the protocol before changing either side of the connection.
-
-- Centralize the socket in an application-level client and derive symbol interests from views. Send only reference-count transitions to and from zero.
-- Restore current interests on reconnect. Guard every handler and retry against obsolete socket generations. Reset retry attempts after a valid matching pong.
-- Accept a new stream from the active socket only. Compare per-symbol sequences within a stream and keep the last validated quote through brief disconnections.
-- Build tests for reconnect with changed interests, a stale close handler, a delayed REST response, duplicate revisions, and a missed heartbeat.
+- Read the [protocol](../../../docs/protocol.md). Locate the browser socket owner, its view interests, and the server transport. Trace an initial REST request and the first accepted socket snapshot before changing either consumer.
+- Batch symbol reference-count transitions to and from zero. Restore current interests on reconnect. Bind each callback, timer, and retry to its connection generation. Reset backoff only on a valid matching pong.
+- Validate the frame before applying it. Compare per-symbol sequence numbers only within a stream. On restart, accept the new stream from the current connection and reconcile incompatible REST data. Keep the last validated quote through brief interruptions.
+- Verify Strict Mode setup, cleanup, and setup again creates only one active connection. Exercise subscribe and unsubscribe, reconnect with changed interests, a stale close handler, malformed frames, duplicate and out-of-order revisions, a missed heartbeat, and a delayed REST response.
+- Use deterministic timers for the browser state machine and a real socket for transport coverage. Update protocol documentation when observable lifecycle behavior changes.

@@ -1,11 +1,11 @@
 ---
 name: code-review
-description: Review a MarketPulse milestone or code change for correctness, maintainability, and verification gaps.
+description: Review a MarketPulse milestone or diff for correctness, maintainability, and verification gaps.
 ---
 
 # Code review
 
-- Read the approved milestone scope and diff first. Check that shared contracts, documentation, and both consumers agree.
-- Trace initial load, a late REST response, a closed socket, a server restart, and a chart-range switch when those paths are affected.
-- Review cleanup, granular row subscriptions, keyboard and touch interactions, and the failure states relevant to the change.
-- Report findings by severity with file references and observed impact. Distinguish executed checks from assumptions and unverified behavior.
+- Make a review pass after implementation. Read the accepted scope and the diff, then trace each changed entry point through its dependencies and tests.
+- Match checks to changed paths. On market changes, trace late REST, reconnect, and stream restart. On portfolio changes, replay a historical edit through subsequent sales and a historical chart bucket. On UI changes, inspect narrow layouts and keyboard focus in a browser.
+- Check cleanup, runtime validation, query ownership, and render churn where affected. Verify shared contracts and both consumers agree.
+- List findings by severity with file references, concrete consequences, and the test or evidence available. Distinguish assistant self-review, independent review, human review, and unverified behavior.

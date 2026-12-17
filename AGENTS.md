@@ -1,46 +1,44 @@
-# MarketPulse development guide
+# MarketPulse project rules
 
-MarketPulse is a simulated US equity dashboard. Confirm the approved milestone in the task before editing. Stop at its boundary and wait for explicit approval to start the next one. Commit coherent changes locally when Git is configured. A remote push requires explicit permission.
+MarketPulse is a simulated US equity dashboard and local portfolio tracker. Work within the requested change. If the request is part of a milestone sequence, stop at the approved milestone boundary. Make coherent local commits when Git is configured. A remote push requires explicit permission.
 
-## Architecture and ownership
+## Architecture and TypeScript
 
-- `apps/web` owns browser routing, features, rendering, and client networking. Put feature-specific components and tests near their owners.
-- `apps/server` owns Fastify, the WebSocket transport, and authoritative market state. Routes and socket handlers call a market service or provider. Keep generation and aggregation independent of transport.
-- `packages/shared` owns pure Zod contracts, inferred TypeScript types, and protocol constants. Both apps can import it through its public exports. Apps cannot import each other.
-- TanStack Query owns metadata, REST quote snapshots, and history. Zustand owns normalized live quotes, connection status, and the persisted watchlist. Persist symbols only. Derive a displayed quote with the precedence in the protocol specification.
+- Keep presentation, business logic, and transport in their established layers. Avoid circular dependencies and add abstractions only for a concrete need.
+- [Web](apps/web/AGENTS.md) owns routes, presentation, and browser state. [Server](apps/server/AGENTS.md) owns transport and authoritative market data. [Shared](packages/shared/AGENTS.md) owns public runtime contracts and their inferred types. Apps depend on shared through its public exports.
+- Use strict TypeScript. Model domain values explicitly, validate external data, and avoid `any` and unchecked assertions. Keep wire prices in integer cents and display formatting at the presentation boundary.
 
-## Working conventions
+## React, state, and real-time data
 
-- Keep TypeScript strict. Validate input from HTTP and WebSocket boundaries before use. Use integer cents on the wire and keep formatting at the presentation boundary.
-- Use one WebSocket connection per application instance. Scope callbacks and timers to a connection generation, restore subscriptions on reconnect, and order quotes by stream and sequence. Clean up transport resources on close and unmount.
-- Use shared design tokens and semantic markup. Preserve keyboard focus, label icon controls, pair direction colors with signs or text, and identify the feed as simulated. Check phone and desktop layouts.
-- Keep the dev entry points and commands in the README working. Update protocol docs and schema tests together. Record significant trade-offs in an ADR and report actual AI use and verification in the AI workflow log.
+- Keep render logic focused on UI. Keep accounting in the portfolio domain, and clean up effects, listeners, subscriptions, and timers.
+- TanStack Query owns REST snapshots, metadata, and history. Zustand owns live quotes indexed by symbol, connection status, and local watchlist and portfolio preferences. Components own transient UI state.
+- Persist watchlist symbols and the portfolio ledger. Validate the full candidate ledger before saving. Derive holdings, valuations, and displayed quote precedence from their sources.
+- Use one app-owned WebSocket connection. Restore current subscriptions on reconnect and prevent older data from overwriting newer compatible quotes. Use the [protocol](docs/protocol.md) for stream and revision rules.
 
 ## UI alignment rules
 
-- Reuse shared components and design tokens for controls, panels, and menus. Align labels, control heights, icon centers, text insets, and panel edges with nearby components. Review default, focus, hover, disabled, selected, and expanded states when applicable.
-- Use the shared `SelectControl` for single-choice fields. Position the chevron at the vertical center with a consistent trailing inset and reserve space for it in the field text. Match the expanded picker to the field using MarketPulse colors, borders, spacing, and visible selected and keyboard-focus states. Use the themed native picker where supported and preserve the platform picker elsewhere.
-- At phone widths, let fields stack and use the available width. Select text is at least 16 px, select fields are at least 48 px tall, and themed options are at least 44 px tall. Verify narrow layouts at 320 px and a typical phone width, including long labels, menu scrolling or edge placement, touch interaction, and keyboard selection and dismissal.
+- Reuse shared components and centralized design tokens. Align labels, field heights, icon centers, text insets, panel edges, and menus. Check default, focus, hover, disabled, selected, and expanded states where relevant.
+- Use `SelectControl` for single-choice fields. Center its chevron with a consistent trailing inset and reserve space for it. Match the themed picker to the field's edges, palette, and spacing. Keep the platform picker available where native picker styling is unsupported.
+- At phone widths, stack fields where needed. Select text is at least 16 px, fields are at least 48 px tall, and themed options are at least 44 px tall. Check 320 px and a typical phone width for wrapping, menu placement, touch operation, and keyboard selection and dismissal.
+- Preserve visible focus and accessible names, honor reduced motion, and use signs or text alongside market colors. Keep the simulated-data label visible. Handle loading, empty, error, and disconnected states.
 
-## Repository skills
+## Verification and documentation
 
-Read the relevant file before working in its area. Use multiple skills when a change crosses boundaries.
+- Add focused tests for changed business behavior, including relevant boundaries and failures. Run `pnpm check` and `pnpm test:e2e` for milestone delivery. For other changes, choose the verification that exercises the affected behavior and report what ran.
+- Inspect the relevant code before editing and explain significant architectural changes before implementation. Keep the diff within scope. Update contracts and docs together. Use an ADR for significant decisions.
+- Follow the [AI workflow](docs/ai-workflow.md) for review and delivery. Record actual commands, outcomes, unresolved concerns, and any human or independent review that took place.
 
-| Skill                                                                  | When to apply                                                            |
-| ---------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| [architecture](.agents/skills/architecture/SKILL.md)                   | Module boundaries, provider design, state ownership, or contract changes |
-| [react-development](.agents/skills/react-development/SKILL.md)         | Routing, query hooks, stores, chart lifecycle, or rendering              |
-| [websocket-development](.agents/skills/websocket-development/SKILL.md) | Subscription, reconnect, ordering, or socket lifecycle logic             |
-| [ui-development](.agents/skills/ui-development/SKILL.md)               | Design tokens, responsive layouts, or accessible interactions            |
-| [testing](.agents/skills/testing/SKILL.md)                             | Test design, fixtures, deterministic clocks, or verification             |
-| [code-review](.agents/skills/code-review/SKILL.md)                     | Final milestone review or an explicit code review                        |
+## Skill selection
 
-## Milestone workflow and definition of done
+Read the relevant skill before working in its area. Start with the smallest applicable set and add another when the change crosses a boundary.
 
-Inspect existing code and instructions. Explain the milestone plan and identify risks before implementation. Add meaningful tests for changed behavior, including boundary and recovery cases where they apply. Run `pnpm check`, `pnpm test:e2e`, and any milestone-specific verification. Review the diff, update docs, and report commands actually run, failures, limitations, and the next milestone plan. Done means approved acceptance criteria are met or outstanding blockers are explicitly reported.
-
-## Portfolio invariants
-
-- Keep portfolio accounting in the framework-independent feature domain. Parse user quantities and prices to fixed-point units before arithmetic. Keep the rounding policy and tests in sync with the [portfolio ADR](docs/decisions/0004-local-portfolio-ledger.md).
-- Validate the full candidate ledger before persisting an add, edit, or deletion. Keep holdings and valuations derived and register quote interest through the existing socket client.
-- Build historical values from positions at each bucket close. Disclose missing marks and distinguish trade amounts from investment performance.
+| Skill                                                                  | When to apply                                                                      |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| [architecture](.agents/skills/architecture/SKILL.md)                   | Plan a feature, decide ownership, or change service and contract boundaries        |
+| [react-development](.agents/skills/react-development/SKILL.md)         | Implement routes, components, effects, or the chart lifecycle                      |
+| [websocket-development](.agents/skills/websocket-development/SKILL.md) | Implement or debug subscriptions, ordering, heartbeat, and reconnect               |
+| [state-management](.agents/skills/state-management/SKILL.md)           | Place or migrate state, design cache keys or selectors, or review render frequency |
+| [financial-accounting](.agents/skills/financial-accounting/SKILL.md)   | Change ledger validation, rounding, P&L, or historical positions                   |
+| [ui-development](.agents/skills/ui-development/SKILL.md)               | Adjust tokens, layout, controls, or accessible interaction                         |
+| [testing](.agents/skills/testing/SKILL.md)                             | Build fixtures, add regression coverage, or verify a milestone                     |
+| [code-review](.agents/skills/code-review/SKILL.md)                     | Review a proposed change or a milestone before delivery                            |

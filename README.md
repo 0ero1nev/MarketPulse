@@ -78,7 +78,7 @@ socket.addEventListener("message", ({ data }) => console.log(data));
 JS
 ```
 
-Read the [requirements](docs/requirements.md), [architecture](docs/architecture.md), [decisions](docs/decisions/), and [milestone plan](docs/development-plan.md) for scope and trade-offs. [AGENTS.md](AGENTS.md) documents the project skills and engineering workflow. The [AI-assisted development log](docs/ai-workflow.md) records actual usage and verification.
+Read the [requirements](docs/requirements.md), [architecture](docs/architecture.md), [decisions](docs/decisions/), and [milestone plan](docs/development-plan.md) for scope and trade-offs. The repository separates [global and package rules](AGENTS.md), [project skills](AGENTS.md#skill-selection), and the [AI workflow and case log](docs/ai-workflow.md). [Reusable prompts](docs/prompts/) cover future socket, portfolio, and UI work.
 
 ## Verification and limitations
 

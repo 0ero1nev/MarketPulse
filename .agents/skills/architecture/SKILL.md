@@ -1,13 +1,11 @@
 ---
 name: architecture
-description: Change MarketPulse module boundaries, data ownership, provider design, or shared API contracts.
+description: Plan MarketPulse features and change module boundaries, provider design, or shared API contracts.
 ---
 
-# Architecture
+# Feature planning and architecture
 
-Read the architecture and protocol docs before changing a boundary.
-
-- Keep the simulated provider independent of HTTP and socket lifecycles. Expose a point-in-time quote and history read from the same in-memory market state.
-- Inject clock, seed, and tick scheduling for deterministic tests. Keep a single market clock and RNG per simulation.
-- Put deployable validation schemas and inferred types in shared. Revisit the range table and REST/WS consistency fixtures when quote or candle representations change.
-- Record why any proposed infrastructure or new layer is needed in an ADR.
+1. Read the applicable package rules, [requirements](../../../docs/requirements.md), and [architecture](../../../docs/architecture.md). Trace the existing entry point and its consumers before proposing a new module.
+2. Identify the state owner, affected boundaries, acceptance criteria, and failure paths. Explain significant decisions and confirm which milestone the work belongs to before editing.
+3. Prefer extending the existing path. For market changes, trace a quote through the provider, REST snapshot, socket message, and browser selector. Check that history and live revisions still refer to the same stream.
+4. Implement in small verifiable steps. Update schema tests and [protocol docs](../../../docs/protocol.md) together when contracts change. Record substantive alternatives and trade-offs in an ADR.

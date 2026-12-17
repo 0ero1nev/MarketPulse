@@ -1,12 +1,43 @@
 # AI-assisted development
 
+## Configuration and workflow
+
+| Layer    | Purpose                                                                | Location                                                                                                                             |
+| -------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Rules    | Repository-wide constraints and package-specific responsibilities      | [Root rules](../AGENTS.md), [web](../apps/web/AGENTS.md), [server](../apps/server/AGENTS.md), [shared](../packages/shared/AGENTS.md) |
+| Skills   | Focused methods for planning, implementation, verification, and review | [Skill selection](../AGENTS.md#skill-selection)                                                                                      |
+| Workflow | Review checkpoints, delivery evidence, and the factual development log | This document and [reusable prompts](prompts/)                                                                                       |
+
+The six skill paths from the original brief remain stable. The architecture skill also covers feature planning. The React, WebSocket, and UI skills cover the frontend, real-time, and visual workflows. State management and financial accounting have dedicated skills because they require separate correctness checks.
+
+1. **Analyze.** Read the user's request, current code, and applicable package rules. Identify acceptance criteria and consult the architecture skill for new features or boundary changes.
+2. **Plan.** Name affected modules, state ownership, contract impact, and the important failure cases. Explain significant decisions before implementation and stay within the approved milestone.
+3. **Implement.** Use the relevant domain skills. Update affected consumers and preserve compatibility where the change calls for it.
+4. **Verify.** Use the testing skill to choose exact-value fixtures, transport checks, or browser integration. Record commands, environments, failures, reruns, and gaps.
+5. **Review.** Make a separate pass over the diff using the code-review skill. Check the affected races, render boundaries, validation, and accessibility. Record findings with evidence.
+6. **Human review.** Give the reviewer enough evidence to verify the change and its trade-offs. Record human sign-off only when received. Keep any explicit approval gates for the next milestone or external submission.
+7. **Document and commit.** Update changed behavior and contract docs, record meaningful decisions and actual verification, and make a coherent local commit.
+
+## Engineering cases
+
+| Case                                                                         | Control introduced                                                                                               | Evidence                                                                                                                                                                                              |
+| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| REST replies can race live quotes or arrive after a restart                  | Compare sequence within a stream, cancel incompatible active queries, and reject responses from replaced streams | [Store tests](../apps/web/src/stores/market-store.test.ts) and [REST reconciliation tests](../apps/web/src/app/market-connection.test.ts)                                                             |
+| Frequent ticks can re-render unrelated rows                                  | Subscribe each row to its own effective values and preserve unchanged references                                 | [React Profiler regression](../apps/web/src/features/market/stock-row.test.tsx)                                                                                                                       |
+| Editing a purchase can make a later sale invalid                             | Replay the candidate ledger before committing it and retain the last valid ledger after rejection                | [Ledger persistence tests](../apps/web/src/features/portfolio/tests/portfolio-store.test.ts) and [exact-value accounting fixtures](../apps/web/src/features/portfolio/tests/portfolio-domain.test.ts) |
+| Styling a select field left the expanded system picker visually inconsistent | Theme the native picker where supported and check its open-state alignment and keyboard dismissal                | [Browser regression](../tests/e2e/quality.spec.ts)                                                                                                                                                    |
+
+The milestone entries below describe observed work. The templates in `docs/prompts` are examples for future tasks. This repository setup uses project-local instructions and a separate review pass. It does not depend on external skill installations or multi-agent orchestration.
+
+## M0 · Foundation
+
 The prompt was the attached MarketPulse take-home brief. It requested the monorepo foundation, product and architecture planning, shared contract definition, and six repository skills. The user limited the current task to M0 and reserved approval for M1.
 
 Codex inspected the empty Git workspace, used the host skill-creator guidance to write the repository skills, and authored the M0 deliverables. The six repository skills are intended for future milestone development and review. No human or independent agent review is recorded.
 
 The main choices were a single simulated market process, shared Zod contracts, integer-cents prices, stream-scoped quote ordering, and separate REST and live state ownership. The architecture and ADRs describe the alternatives and trade-offs. Human review should focus on whether the simulated exchange clock, chart ranges, and protocol recovery rules suit the assignment, and on the deployment assumptions before public hosting.
 
-## Issues and verification
+### Issues and verification
 
 - pnpm required an explicit build-script allowance for esbuild, which tsx uses to run the TypeScript server entry point. The workspace allows that package's build.
 - The first dev smoke check reached an IPv4 loopback address while Vite's default localhost listener resolved differently on this machine. Vite and Fastify now both bind to IPv4 loopback. A follow-up request served the web shell with HTTP 200 and reached Fastify through Vite's proxy. The compiled Fastify process also returned the expected 404 for the smoke route.
@@ -14,7 +45,7 @@ The main choices were a single simulated market process, shared Zod contracts, i
 - Two Playwright smoke checks passed against the production web bundle using installed Google Chrome with desktop and Pixel 7 viewport profiles. The bundled browser download was stopped after the system Chrome run.
 - The host skill validator passed for all six skills.
 
-## M0 limitations
+### M0 limitations
 
 M0 includes no market provider, HTTP market routes, socket server or client, or product views. Protocol recovery and simulation behavior will be verified against their implementations in later milestones. Browser coverage currently exercises the foundation at two viewport profiles.
 
@@ -83,3 +114,9 @@ The attached follow-up brief requested personal holdings, an editable transactio
 The [portfolio ADR](decisions/0004-local-portfolio-ledger.md) records the fixed-point rounding and ledger replay rules, the local persistence trade-offs, and the limits of the historical chart. The UI reuses the original stock data feeds without new backend services. During browser verification, a newly added test needed to select the stock dropdown by its accessible combobox role rather than its label alone. A populated 320 px layout also exposed overlap between the expanded navigation and the live control. The navigation and control now fit at that width.
 
 `pnpm check` passed with 52 Vitest tests and all production builds. The desktop and mobile Chrome Playwright profiles passed all 14 tests, including transaction edits, deletion, reload, stock-detail navigation and a deterministic live valuation update on one connection. A separate populated browser check exercised all six portfolio history ranges and checked layout and live-control spacing at 1366, 390, and 320 px. Human review should focus on ledger ordering and rounding for unusual transactions, and on the interpretation of chart values when simulated history is unavailable.
+
+## AI configuration follow-up
+
+The user supplied a proposal to separate rules, skills, and workflow after the portfolio and UI work. Codex used the host Skill Creator guidance to retain the original six skill paths, add state-management and financial-accounting skills, and introduce package-local rules. The workflow and examples link to existing code and tests. No independent-agent review or human sign-off was recorded for this change.
+
+For the configuration change, all eight skill folders passed the host metadata validator. Local links and section anchors passed the documentation check. `pnpm check` passed formatting, lint, strict type checking, 52 Vitest tests, and production builds. Browser tests were outside this documentation-only verification.
