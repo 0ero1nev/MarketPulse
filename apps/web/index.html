@@ -6,61 +6,320 @@
     <meta name="theme-color" content="#fbd250" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>MarketPulse</title>
-    <script>
-      window.addEventListener(
-        "error",
-        (event) => {
-          if (
-            !(event.target instanceof HTMLScriptElement) ||
-            event.target.type !== "module"
-          )
-            return;
-          function showStartupError() {
-            const pending = document.getElementById("startup-status");
-            const failure = document.getElementById("startup-error");
-            if (!pending || !failure) return;
-            pending.hidden = true;
-            failure.hidden = false;
-          }
-          if (document.readyState === "loading") {
-            document.addEventListener("DOMContentLoaded", showStartupError, {
-              once: true,
-            });
-          } else {
-            showStartupError();
-          }
-        },
-        true,
-      );
-    </script>
-    <link rel="stylesheet" href="/src/styles.css" />
+    <style>
+      /* Match the dashboard palette before its stylesheet is available. */
+      :root {
+        --startup-cream: #fff9e9;
+        background: var(--startup-cream);
+        color-scheme: light;
+      }
+
+      #startup-splash {
+        --startup-ink: #152955;
+        --startup-blue: #2454c6;
+        --startup-yellow: #fbd250;
+        --startup-paper: #fffdf5;
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        display: grid;
+        overflow: auto;
+        box-sizing: border-box;
+        padding: max(1rem, env(safe-area-inset-top))
+          max(1.25rem, env(safe-area-inset-right))
+          max(1rem, env(safe-area-inset-bottom))
+          max(1.25rem, env(safe-area-inset-left));
+        color: var(--startup-ink);
+        background: var(--startup-cream);
+        font:
+          1rem/1.5 Arial,
+          Helvetica,
+          sans-serif;
+        text-align: center;
+        transition: opacity 180ms ease-out;
+      }
+
+      #startup-splash[data-state="ready"] {
+        pointer-events: none;
+        opacity: 0;
+      }
+
+      .startup-content {
+        inline-size: min(100%, 23rem);
+        margin: auto;
+        display: grid;
+        justify-items: center;
+        gap: 0.9rem;
+      }
+
+      .startup-logo {
+        display: grid;
+        place-items: center;
+        width: 3.6rem;
+        aspect-ratio: 1;
+        border: 3px solid var(--startup-ink);
+        border-radius: 0.4rem;
+        box-shadow: 4px 4px 0 var(--startup-ink);
+        background: var(--startup-blue);
+        color: var(--startup-paper);
+        font:
+          700 1.55rem/1 "Courier New",
+          monospace;
+      }
+
+      .startup-title {
+        margin: 0;
+        font-size: clamp(2.15rem, 8vw, 3.75rem);
+        font-weight: 900;
+        letter-spacing: -0.065em;
+        line-height: 1;
+      }
+
+      .startup-chart {
+        display: block;
+        box-sizing: border-box;
+        inline-size: min(100%, 19rem);
+        block-size: auto;
+        margin-block: 0.45rem 0.15rem;
+        border: 3px solid var(--startup-ink);
+        border-radius: 0.45rem;
+        background: var(--startup-paper);
+        box-shadow: 5px 5px 0 var(--startup-yellow);
+      }
+
+      .startup-chart-line {
+        stroke: var(--startup-blue);
+        stroke-dasharray: 1;
+        animation: startup-draw 1s ease-out both;
+      }
+
+      .startup-chart-point {
+        fill: var(--startup-yellow);
+        stroke: var(--startup-ink);
+        animation: startup-point 180ms 800ms ease-out both;
+      }
+
+      #startup-splash[data-state="failed"]
+        :is(.startup-chart-line, .startup-chart-point) {
+        animation: none;
+      }
+
+      .startup-status,
+      .startup-failure p {
+        margin: 0;
+      }
+
+      .startup-status {
+        min-block-size: 2lh;
+        color: #4b5671;
+        font-weight: 700;
+      }
+
+      .startup-failure [role="alert"] {
+        font-weight: 800;
+      }
+
+      .startup-reload {
+        display: inline-flex;
+        align-items: center;
+        min-height: 2.75rem;
+        margin-top: 0.65rem;
+        padding: 0 0.9rem;
+        border: 2px solid var(--startup-ink);
+        border-radius: 0.25rem;
+        background: var(--startup-yellow);
+        box-shadow: 2px 2px 0 var(--startup-ink);
+        color: inherit;
+        font: inherit;
+        font-weight: 800;
+        cursor: pointer;
+        text-decoration: none;
+      }
+
+      .startup-reload:hover {
+        text-decoration: underline;
+      }
+
+      .startup-reload:focus-visible {
+        outline: 3px solid var(--startup-blue);
+        outline-offset: 3px;
+      }
+
+      @keyframes startup-draw {
+        from {
+          stroke-dashoffset: 1;
+        }
+        to {
+          stroke-dashoffset: 0;
+        }
+      }
+
+      @keyframes startup-point {
+        from {
+          opacity: 0;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        #startup-splash {
+          transition: none;
+        }
+
+        .startup-chart-line,
+        .startup-chart-point {
+          animation: none;
+        }
+      }
+    </style>
+    <noscript>
+      <style>
+        .startup-status {
+          display: none;
+        }
+      </style>
+    </noscript>
   </head>
   <body>
-    <div id="root">
-      <header class="masthead">
-        <div class="masthead-content">
-          <span class="brand"
-            ><span class="brand-mark" aria-hidden="true">MP</span>
-            MarketPulse</span
-          >
-          <span class="feed-label">Simulated data</span>
-        </div>
-      </header>
-      <main class="dashboard">
-        <p class="page-loader" id="startup-status" role="status">
-          <span class="spinner" aria-hidden="true"></span> Starting MarketPulse…
+    <main id="startup-splash" data-state="starting">
+      <div class="startup-content">
+        <span class="startup-logo" aria-hidden="true">MP</span>
+        <h1 class="startup-title">MarketPulse</h1>
+        <svg
+          class="startup-chart"
+          viewBox="0 0 288 102"
+          width="288"
+          height="102"
+          aria-hidden="true"
+        >
+          <path
+            d="M16 25H272 M16 51H272 M16 77H272 M64 14V88 M128 14V88 M192 14V88 M256 14V88"
+            fill="none"
+            stroke="#e1d8c6"
+          />
+          <path
+            class="startup-chart-line"
+            d="M16 77L45 72L66 78L95 55L119 62L146 41L169 48L194 30L217 38L240 24L264 18"
+            fill="none"
+            pathLength="1"
+            stroke-width="3"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+          />
+          <circle
+            class="startup-chart-point"
+            cx="264"
+            cy="18"
+            r="4"
+            stroke-width="2"
+          />
+        </svg>
+        <p class="startup-status" id="startup-status" role="status">
+          Starting MarketPulse…
         </p>
-        <div class="panel" id="startup-error" hidden>
-          <div class="view-message" data-kind="error">
-            <p class="view-message-title" role="alert">
-              MarketPulse couldn't start
-            </p>
-            <a class="button" href="">Reload page</a>
-          </div>
+        <div class="startup-failure" id="startup-failure" hidden>
+          <p role="alert" id="startup-error"></p>
+          <p id="startup-error-detail"></p>
+          <button class="startup-reload" id="startup-reload" type="button">
+            Reload page
+          </button>
         </div>
         <noscript>Enable JavaScript to open MarketPulse.</noscript>
-      </main>
-    </div>
+      </div>
+    </main>
+    <div id="root" inert></div>
+    <script>
+      (() => {
+        const splash = document.getElementById("startup-splash");
+        const root = document.getElementById("root");
+        const status = document.getElementById("startup-status");
+        document
+          .getElementById("startup-reload")
+          .addEventListener("click", () => window.location.reload());
+        const listeners = new AbortController();
+        const options = { signal: listeners.signal };
+        const slow = window.setTimeout(() => {
+          status.textContent = "Still starting MarketPulse…";
+        }, 4_000);
+        const timeout = window.setTimeout(() => {
+          fail("Startup took too long. Check your connection and reload.");
+        }, 20_000);
+
+        function stopWatching() {
+          window.clearTimeout(slow);
+          window.clearTimeout(timeout);
+          listeners.abort();
+        }
+
+        function fail(detail) {
+          stopWatching();
+          splash.dataset.state = "failed";
+          status.hidden = true;
+          document.getElementById("startup-failure").hidden = false;
+          document.getElementById("startup-error-detail").textContent = detail;
+          document.getElementById("startup-error").textContent =
+            "MarketPulse couldn’t start";
+        }
+
+        function failInitialization() {
+          fail("Reload the page to try again.");
+        }
+
+        window.addEventListener(
+          "error",
+          (event) => {
+            if (
+              event.target instanceof HTMLScriptElement &&
+              event.target.type === "module"
+            ) {
+              fail(
+                "The application files couldn’t load. Check your connection and reload.",
+              );
+            } else if (event instanceof ErrorEvent && event.target === window) {
+              failInitialization();
+            }
+          },
+          { ...options, capture: true },
+        );
+        window.addEventListener(
+          "unhandledrejection",
+          failInitialization,
+          options,
+        );
+        window.addEventListener(
+          "marketpulse:startup-error",
+          failInitialization,
+          options,
+        );
+        window.addEventListener(
+          "marketpulse:shell-ready",
+          () => {
+            stopWatching();
+            root.inert = false;
+            if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+              splash.remove();
+              return;
+            }
+            splash.inert = true;
+            splash.setAttribute("aria-hidden", "true");
+            splash.dataset.state = "ready";
+            // A fast first commit or hidden tab may skip transition events.
+            const cleanup = window.setTimeout(() => splash.remove(), 220);
+            splash.addEventListener(
+              "transitionend",
+              () => {
+                window.clearTimeout(cleanup);
+                splash.remove();
+              },
+              { once: true },
+            );
+          },
+          options,
+        );
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

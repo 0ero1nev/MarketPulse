@@ -1,21 +1,47 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { StrictMode } from "react";
+import { StrictMode, useLayoutEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
 import { App } from "./app/app";
 import { MarketConnection } from "./app/market-connection";
 import { createQueryClient } from "./app/query-client";
 
-const root = document.getElementById("root");
-if (!root) throw new Error("Missing application root");
+function Application() {
+  useLayoutEffect(() => {
+    window.dispatchEvent(new Event("marketpulse:shell-ready"));
+  }, []);
 
-createRoot(root).render(
-  <StrictMode>
-    <QueryClientProvider client={createQueryClient()}>
+  return (
+    <>
       <MarketConnection />
       <BrowserRouter>
         <App />
       </BrowserRouter>
-    </QueryClientProvider>
-  </StrictMode>,
-);
+    </>
+  );
+}
+
+function reportStartupError(error: unknown) {
+  console.error(error);
+  window.dispatchEvent(new Event("marketpulse:startup-error"));
+}
+
+async function start() {
+  // Load styles without blocking the initial HTML splash paint.
+  await import("./styles.css");
+  if (document.getElementById("startup-splash")?.dataset.state === "failed")
+    return;
+
+  const root = document.getElementById("root");
+  if (!root) throw new Error("Missing application root");
+
+  createRoot(root, { onUncaughtError: reportStartupError }).render(
+    <StrictMode>
+      <QueryClientProvider client={createQueryClient()}>
+        <Application />
+      </QueryClientProvider>
+    </StrictMode>,
+  );
+}
+
+void start().catch(reportStartupError);

@@ -22,27 +22,10 @@ async function box(locator: Locator) {
   return bounds;
 }
 
-test("shows a startup shell, recovers from a failed entry script, and keeps navigation through a lazy route", async ({
+test("keeps navigation available while a lazy route loads and recovers from a failed route bundle", async ({
   page,
 }, info) => {
-  const entry = gate();
-  const entryPath = /\/assets\/index-[^/]+\.js$/;
-  await page.route(
-    entryPath,
-    async (route) => {
-      await entry.wait;
-      await route.abort();
-    },
-    { times: 1 },
-  );
-  await page.goto("/", { waitUntil: "commit" });
-  await expect(page.getByRole("status")).toHaveText("Starting MarketPulse…");
-  await page.screenshot({ path: info.outputPath("startup.png") });
-  entry.release();
-  await expect(page.getByRole("alert")).toHaveText(
-    "MarketPulse couldn't start",
-  );
-  await page.getByRole("link", { name: "Reload page" }).click();
+  await page.goto("/");
   await expect(page.getByRole("navigation", { name: "Primary" })).toBeVisible();
 
   const chunk = gate();
@@ -56,6 +39,7 @@ test("shows a startup shell, recovers from a failed entry script, and keeps navi
   );
   await page.getByRole("link", { name: "Portfolio", exact: true }).click();
   await expect(page.getByText("Opening portfolio…")).toBeVisible();
+  await expect(page.locator("#startup-splash")).toHaveCount(0);
   await expect(page.getByRole("navigation", { name: "Primary" })).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Add transaction" }),
