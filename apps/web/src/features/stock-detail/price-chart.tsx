@@ -118,9 +118,19 @@ export function PriceChart({
         {children && <div className="chart-overlay">{children}</div>}
       </div>
       {current && (
-        <p id="chart-help" className="chart-help">
-          Hover or use ← and → to inspect closing prices.
-        </p>
+        <div className="chart-footer">
+          <p id="chart-help">Hover or use ← and → to inspect closing prices.</p>
+          <p>
+            Charts by{" "}
+            <a
+              href="https://www.tradingview.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              TradingView
+            </a>
+          </p>
+        </div>
       )}
     </figure>
   );

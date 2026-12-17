@@ -49,7 +49,7 @@ export function usePriceChart(
         background: { type: ColorType.Solid, color: token("color-surface") },
         textColor: token("color-muted"),
         fontFamily: token("font-mono"),
-        attributionLogo: true,
+        attributionLogo: false,
       },
       grid: { vertLines: { visible: false }, horzLines: { color: border } },
       timeScale: { borderColor: border, rightOffset: 2 },

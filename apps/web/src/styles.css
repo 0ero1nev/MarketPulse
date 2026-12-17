@@ -565,12 +565,22 @@ button:disabled {
 }
 
 .chart-reading span,
-.chart-help {
+.chart-footer {
   color: var(--color-muted);
   font-size: 0.78rem;
 }
-.chart-help {
+.chart-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
   margin-top: 0.5rem;
+}
+
+.chart-footer a {
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
 }
 .plot-frame {
   position: relative;

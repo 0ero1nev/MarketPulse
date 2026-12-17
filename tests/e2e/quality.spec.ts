@@ -54,9 +54,25 @@ test("keeps keyboard focus in context and sizes chart controls for touch", async
   );
 
   const latest = await reading.locator("time").getAttribute("datetime");
-  await chart
-    .getByRole("link", { name: "Charting by TradingView" })
-    .press("Home");
+  const attribution = chart.getByRole("link", {
+    name: "TradingView",
+    exact: true,
+  });
+  const plot = chart.locator(".chart-plot");
+  await expect(attribution).toHaveAttribute(
+    "href",
+    "https://www.tradingview.com/",
+  );
+  await expect(attribution).toHaveAttribute("target", "_blank");
+  await expect(plot.locator("a")).toHaveCount(0);
+  const attributionBounds = await attribution.boundingBox();
+  const plotBounds = await plot.boundingBox();
+  if (!attributionBounds || !plotBounds)
+    throw new Error("Chart and attribution must be visible");
+  expect(attributionBounds.y).toBeGreaterThanOrEqual(
+    plotBounds.y + plotBounds.height,
+  );
+  await attribution.press("Home");
   expect(await reading.locator("time").getAttribute("datetime")).toBe(latest);
   await chart.press("Home");
   await expect(reading.locator("time")).not.toHaveAttribute(
