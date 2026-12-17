@@ -26,4 +26,4 @@ Each milestone ends with review, documentation, verification, and a separate app
 - M2 covers list rendering, search and sorting, watchlist persistence, loading and retry states, and cancellation when switching chart ranges. Playwright runs market, detail, and watchlist journeys against the built backend in desktop and mobile Chrome profiles.
 - M3 covers client heartbeat and reconnect timing, subscription restoration, REST and socket ordering, per-row render isolation, and chart reconciliation. Playwright exercises live quotes and a real reconnect on desktop and mobile.
 - M4 adds checks for keyboard focus, chart touch targets, frozen sort order, pause and resume, and recovery of failed REST requests. See the [M4 review](m4-review.md).
-- M5 completes the delivery review and records remaining limitations.
+- M5 completed the [submission audit](submission-audit.md), exercised the production build on desktop and mobile Chrome, and recorded limitations in the README.

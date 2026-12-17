@@ -2,6 +2,12 @@
 
 MarketPulse is a full-stack simulated stock dashboard. Browse, search, and sort live quotes for 12 stocks, inspect six chart ranges, and save a browser-local watchlist. The responsive interface uses the cream, yellow, and cobalt theme adapted from Web3RPG. The browser starts with REST snapshots and follows a shared WebSocket feed. It preserves the last known prices while paused or reconnecting.
 
+## Screenshots
+
+![Desktop market view with live connection status, market breadth, and stock quotes](docs/screenshots/market-desktop.png)
+
+[Mobile stock detail and chart](docs/screenshots/detail-mobile.png)
+
 ## Getting started
 
 Use Node.js 24 LTS or a newer compatible Node release and pnpm 11.25.0. The repository declares the pnpm version and includes `.node-version` for version managers that support it.
@@ -30,7 +36,23 @@ Open [the web app](http://127.0.0.1:5173). Fastify listens locally on port 3001.
 
 To use a locally installed Google Chrome for the browser checks, set `PLAYWRIGHT_USE_SYSTEM_CHROME=1`. Browser tests use ports 4173 and 4301 so the development app can keep running. See the [M4 review](docs/m4-review.md) for browser and accessibility coverage.
 
-The production web output is `apps/web/dist/`; the server output is `apps/server/dist/`. Build from the workspace root so both apps can resolve the compiled shared package. See the architecture for the intended same-origin hosting configuration.
+## Run the production build locally
+
+Build from the repository root, then start the API and preview in separate terminals.
+
+```sh
+pnpm build
+```
+
+```sh
+pnpm --filter @marketpulse/server start
+```
+
+```sh
+pnpm --filter @marketpulse/web preview --host 127.0.0.1 --port 4173 --strictPort
+```
+
+Open the [production preview](http://127.0.0.1:4173/). The outputs are `packages/shared/dist`, `apps/server/dist`, and `apps/web/dist`. Vite preview is for local verification. For hosting, serve the web output with an SPA fallback, route `/api` and `/ws` to the backend on the same public origin, preserve the public Host on WebSocket upgrades, and use TLS. The server binds to loopback and defaults to port 3001. Set `MARKETPULSE_API_PORT` for the server and local Vite proxy when using another port. [Architecture](docs/architecture.md)
 
 ## Architecture and decisions
 
@@ -54,4 +76,10 @@ JS
 
 Read the [requirements](docs/requirements.md), [architecture](docs/architecture.md), [decisions](docs/decisions/), and [milestone plan](docs/development-plan.md) for scope and trade-offs. [AGENTS.md](AGENTS.md) documents the project skills and engineering workflow. The [AI-assisted development log](docs/ai-workflow.md) records actual usage and verification.
 
-The simulation runs 24/7 in UTC, emits a batch every two seconds, and starts a new stream on each server restart. Historical data is retained in memory, and the ALL range covers 730 days. Watchlists persist in localStorage on the same browser and origin. Beyond the take-home scope, potential improvements include a real provider with exchange calendars, deployment observability, and account-backed watchlists.
+## Verification and limitations
+
+M5 passed a frozen install, formatting, lint, strict type checking, 43 Vitest tests, production builds, and 10 Playwright tests in desktop and mobile Chrome profiles. A separate production-browser smoke run exercised all six chart ranges and checked 1366, 390, and 320 CSS px layouts. See the [submission audit](docs/submission-audit.md) for requirement coverage and unverified areas.
+
+The simulation runs continuously in UTC, emits a batch every two seconds, and rebuilds its in-memory state under a new stream ID on restart. ALL covers 730 days. The watchlist persists in localStorage on the same browser and origin. Future work includes a real provider with exchange calendars, deployment observability, and account-backed watchlists.
+
+The chart uses [TradingView Lightweight Charts](https://www.tradingview.com/). See [third-party notices](THIRD_PARTY_NOTICES.md).

@@ -28,8 +28,15 @@ test("streams prices through one real socket and recovers from a disconnect", as
   await expect(feed).toHaveText("Live connection");
   const row = page.getByRole("row", { name: /AAPL Apple/ });
   const rowPrice = row.locator(".tick-price");
-  const firstPrice = await rowPrice.innerText();
-  await expect(rowPrice).not.toHaveText(firstPrice);
+  async function displayedPrice() {
+    const text = await rowPrice.innerText();
+    const amount = text.match(/\$[\d,.]+/)?.[0];
+    if (!amount) throw new Error("Expected a displayed dollar price");
+    return amount;
+  }
+
+  const firstPrice = await displayedPrice();
+  await expect.poll(displayedPrice, { timeout: 10_000 }).not.toBe(firstPrice);
   expect(await page.evaluate(() => window.marketTestSockets.length)).toBe(1);
 
   await context.setOffline(true);
@@ -38,8 +45,10 @@ test("streams prices through one real socket and recovers from a disconnect", as
   await expect(rowPrice).toContainText("$");
   await context.setOffline(false);
   await expect(feed).toHaveText("Live connection");
-  const reconnectedPrice = await rowPrice.innerText();
-  await expect(rowPrice).not.toHaveText(reconnectedPrice);
+  const reconnectedPrice = await displayedPrice();
+  await expect
+    .poll(displayedPrice, { timeout: 10_000 })
+    .not.toBe(reconnectedPrice);
 
   await row.getByRole("link", { name: "AAPL Apple" }).click();
   const count = await page.evaluate(() => window.marketTestSockets.length);
@@ -47,7 +56,7 @@ test("streams prices through one real socket and recovers from a disconnect", as
   const chartPrice = page.locator("#chart-reading strong");
   await expect(chartPrice).toContainText("$");
   const initialClose = await chartPrice.innerText();
-  await expect(chartPrice).not.toHaveText(initialClose);
+  await expect(chartPrice).not.toHaveText(initialClose, { timeout: 10_000 });
   expect(await page.evaluate(() => window.marketTestSockets.length)).toBe(
     count,
   );

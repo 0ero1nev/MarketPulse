@@ -67,3 +67,11 @@ An initial type check caught use of an array method outside the project's ES2022
 ## M4 · Quality review
 
 The user authorized the architecture, code quality, performance, accessibility, and UI review and later supplied a screenshot of the sort control. Codex applied the project review, architecture, React, WebSocket, UI, and testing skills. The [review findings](m4-review.md) record the fixes, browser observations, test results, and unverified coverage. The source changes use the existing browser control, store, and socket lifecycle.
+
+## M5 · Submission verification
+
+The user asked Codex to audit the completed project against the attached take-home brief, run all verification commands, verify the production build, and prepare the repository and documentation for submission. Codex used the repository's code-review and testing skills. It traced the original requirements to tests and implementation and documented the user-directed palette change.
+
+The live-price browser test initially compared the entire price element, including the movement arrow. Codex changed that assertion to compare dollar amounts and kept the real WebSocket and reconnect path. An isolated source export passed a frozen install with the local pnpm cache, formatting, lint, strict type checking, 43 Vitest tests, production builds, and 10 Chrome Playwright tests. A separate production-browser smoke run exercised all six chart ranges, three viewport widths, and watchlist reload. The README screenshots came from that build.
+
+No human or independent-agent review is recorded for M5. For human review, the highest-value checks are the reconnect and stream-restart invariants, the simulated-market assumptions, and deployment behavior behind the intended proxy. Cross-browser, native assistive-technology, physical-device, and load verification remain open. See the [submission audit](submission-audit.md) for traceability and scope.
