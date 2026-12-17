@@ -80,7 +80,7 @@ test("records, edits, persists, and deletes a position and opens the stock detai
   ).toHaveCSS("font-size", "16px");
   await expect(
     edit.getByRole("combobox", { name: "Side", exact: true }),
-  ).toHaveCSS("appearance", "none");
+  ).toHaveCSS("appearance", "base-select");
   await edit.getByLabel("Quantity").fill("3");
   await edit.getByRole("button", { name: "Save transaction" }).click();
   await expect(summary.getByText("$300.00", { exact: true })).toBeVisible();

@@ -16,6 +16,12 @@ MarketPulse is a simulated US equity dashboard. Confirm the approved milestone i
 - Use shared design tokens and semantic markup. Preserve keyboard focus, label icon controls, pair direction colors with signs or text, and identify the feed as simulated. Check phone and desktop layouts.
 - Keep the dev entry points and commands in the README working. Update protocol docs and schema tests together. Record significant trade-offs in an ADR and report actual AI use and verification in the AI workflow log.
 
+## UI alignment rules
+
+- Reuse shared components and design tokens for controls, panels, and menus. Align labels, control heights, icon centers, text insets, and panel edges with nearby components. Review default, focus, hover, disabled, selected, and expanded states when applicable.
+- Use the shared `SelectControl` for single-choice fields. Position the chevron at the vertical center with a consistent trailing inset and reserve space for it in the field text. Match the expanded picker to the field using MarketPulse colors, borders, spacing, and visible selected and keyboard-focus states. Use the themed native picker where supported and preserve the platform picker elsewhere.
+- At phone widths, let fields stack and use the available width. Select text is at least 16 px, select fields are at least 48 px tall, and themed options are at least 44 px tall. Verify narrow layouts at 320 px and a typical phone width, including long labels, menu scrolling or edge placement, touch interaction, and keyboard selection and dismissal.
+
 ## Repository skills
 
 Read the relevant file before working in its area. Use multiple skills when a change crosses boundaries.

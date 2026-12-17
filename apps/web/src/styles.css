@@ -329,6 +329,11 @@ button:disabled {
   font-weight: 400;
 }
 
+.directory-tools .field:has(select),
+.portfolio-sort {
+  min-inline-size: min(12rem, 100%);
+}
+
 .select-control {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -363,6 +368,62 @@ button:disabled {
   border-color: var(--color-accent);
   box-shadow: inset 0 0 0 1px var(--color-accent);
   background: var(--color-accent-soft);
+}
+
+/* Keep native form semantics and theme the top-layer picker where supported. */
+@supports (appearance: base-select) and selector(::picker(select)) {
+  .select-control select,
+  .select-control select::picker(select) {
+    appearance: base-select;
+  }
+
+  .select-control select {
+    align-items: center;
+  }
+
+  .select-control select::picker-icon {
+    display: none;
+  }
+
+  .select-control select::picker(select) {
+    inline-size: anchor-size(width);
+    min-inline-size: 0;
+    max-inline-size: calc(100vi - 2 * var(--spacing-page));
+    max-block-size: min(22rem, 50dvh);
+    margin-block: 0.25rem;
+    padding: 0.25rem;
+    overflow: auto;
+    overscroll-behavior: contain;
+    border: 2px solid var(--color-ink);
+    border-radius: var(--radius-control);
+    background: var(--color-surface);
+    color: var(--color-ink);
+    box-shadow: var(--shadow-control);
+  }
+
+  .select-control option {
+    min-block-size: 2.75rem;
+    padding: 0.4rem 0.65rem;
+    gap: 0.45rem;
+    border-radius: var(--radius-control);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .select-control option::checkmark {
+    inline-size: 1em;
+  }
+
+  .select-control option:checked {
+    background: var(--color-highlight);
+    font-weight: 700;
+  }
+
+  .select-control option:not(:disabled):is(:hover, :focus-visible) {
+    background: var(--color-accent-soft);
+    outline: 2px solid var(--color-accent);
+    outline-offset: -2px;
+  }
 }
 
 @media (forced-colors: active) {

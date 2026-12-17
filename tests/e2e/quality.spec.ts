@@ -15,10 +15,42 @@ test("keeps keyboard focus in context and sizes chart controls for touch", async
   await page.getByRole("searchbox").focus();
   await page.keyboard.press("Tab");
   await expect(sort).toBeFocused();
-  await expect(sort).toHaveCSS("appearance", "none");
+  await expect(sort).toHaveCSS("appearance", "base-select");
+  await expect(sort).toHaveCSS("align-items", "center");
   await expect(sort).toHaveCSS("outline-offset", "-2px");
-  await sort.selectOption("company");
+  await page.keyboard.press("Space");
+  await expect
+    .poll(() => sort.evaluate((select) => select.matches(":open")))
+    .toBe(true);
+  const picker = await sort.evaluate((select) => {
+    const style = getComputedStyle(select, "::picker(select)");
+    const field = select.getBoundingClientRect();
+    const option = select.querySelector("option")!.getBoundingClientRect();
+    return {
+      background: style.backgroundColor,
+      border: style.borderTopWidth,
+      leftInset: Math.round(option.left - field.left),
+      rightInset: Math.round(field.right - option.right),
+    };
+  });
+  expect(picker).toEqual({
+    background: "rgb(255, 253, 245)",
+    border: "2px",
+    leftInset: 6,
+    rightInset: 6,
+  });
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
   await expect(sort).toHaveValue("company");
+  await sort.click();
+  await expect
+    .poll(() => sort.evaluate((select) => select.matches(":open")))
+    .toBe(true);
+  await page.keyboard.press("Escape");
+  await expect
+    .poll(() => sort.evaluate((select) => select.matches(":open")))
+    .toBe(false);
+  await expect(sort).toBeFocused();
 
   await page.getByRole("button", { name: "Watch AAPL" }).press("Space");
   await page.getByRole("link", { name: "Watchlist", exact: true }).click();
