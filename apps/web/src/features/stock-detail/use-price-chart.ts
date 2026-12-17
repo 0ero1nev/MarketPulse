@@ -61,7 +61,7 @@ export function usePriceChart(
     });
     const series = chart.addSeries(LineSeries, {
       color: accent,
-      lineWidth: 3,
+      lineWidth: 2,
       priceLineVisible: false,
       lastValueVisible: false,
     });
