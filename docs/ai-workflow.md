@@ -152,3 +152,9 @@ For the configuration change, all eight skill folders passed the host metadata v
 Codex installed four external skills for this repository. A frozen restore in an empty directory reproduced all four skill trees byte for byte. Skills CLI listed them as project-level Codex skills, and its project update check reported all four up to date. The existing `websocket-development`, `state-management`, and `financial-accounting` skills cover the three project-specific areas in the proposal.
 
 `pnpm check` passed formatting, lint, strict type checking, 52 Vitest tests, and production builds. `PLAYWRIGHT_USE_SYSTEM_CHROME=1 pnpm test:e2e` passed all 14 desktop and mobile-profile tests. Playwright CLI 0.1.26 also opened the local Market dashboard in Chrome and captured the page with 12 stocks and a live connection. Chrome reported a 404 for the development favicon request.
+
+## Header and navigation redesign
+
+Codex used frontend-design and visual-qa to build and inspect the shared header on Market, Watchlist, and Portfolio. Playwright captured the rendered pages at 320, 390, 768, and 1440 px in Chrome and checked geometry at additional widths, including both sides of the 704 px breakpoint. The 320 px pass exposed a tight gap between the brand and status and a focus ring that touched the navigation. A smaller brand at narrow widths and an inset focus ring resolved both.
+
+The final checks covered clipping, overlap, page overflow, active routes, keyboard focus, 44 px touch targets, pause and resume, and a forced disconnect and recovery. Desktop hover and active-state visibility in Chrome's forced-colors emulation also passed. `pnpm check` passed with 52 tests and a production build. `PLAYWRIGHT_USE_SYSTEM_CHROME=1 pnpm test:e2e` passed all 16 tests. The visual checks used Chrome with emulated viewports. No independent or human review was recorded.

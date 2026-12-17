@@ -111,7 +111,7 @@ test("records, edits, persists, and deletes a position and opens the stock detai
     .boundingBox();
   if (!nav || !resume)
     throw new Error("Expected the mobile header controls to be visible");
-  expect(nav.x + nav.width).toBeLessThanOrEqual(resume.x);
+  expect(resume.y + resume.height).toBeLessThanOrEqual(nav.y);
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
@@ -201,9 +201,7 @@ test("updates holdings and overview on an existing socket price batch", async ({
   });
 
   await page.goto("/");
-  await expect(
-    page.getByText("Live connection", { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByRole("banner").getByRole("status")).toHaveText("Live");
   await page.getByRole("link", { name: "Portfolio", exact: true }).click();
   await addBuy(page, "2", "100");
   const summary = page.getByRole("region", { name: "Portfolio summary" });

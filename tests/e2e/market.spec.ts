@@ -7,7 +7,7 @@ test("browses real REST data, switches chart periods, and persists a watchlist",
   await expect(
     page.getByRole("heading", { name: "Market overview" }),
   ).toBeVisible();
-  await expect(page.getByText("Simulated market data")).toBeVisible();
+  await expect(page.getByText("Simulated data")).toBeVisible();
   await expect(
     page.getByRole("status").filter({ hasText: "12 stocks shown" }),
   ).toBeVisible();

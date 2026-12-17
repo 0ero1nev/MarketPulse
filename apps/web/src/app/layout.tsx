@@ -1,3 +1,4 @@
+import { Briefcase, ChartNoAxesColumnIncreasing, Star } from "lucide-react";
 import { useLayoutEffect, useRef } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 
@@ -31,10 +32,17 @@ export function Layout() {
           </Link>
           <nav className="main-nav" aria-label="Primary">
             <NavLink end to="/">
+              <ChartNoAxesColumnIncreasing aria-hidden="true" />
               Market
             </NavLink>
-            <NavLink to="/watchlist">Watchlist</NavLink>
-            <NavLink to="/portfolio">Portfolio</NavLink>
+            <NavLink to="/watchlist">
+              <Star aria-hidden="true" />
+              Watchlist
+            </NavLink>
+            <NavLink to="/portfolio">
+              <Briefcase aria-hidden="true" />
+              Portfolio
+            </NavLink>
           </nav>
           <FeedStatus />
         </div>

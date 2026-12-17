@@ -228,7 +228,8 @@ test("holds live sort while focused and pauses streaming on demand", async ({
   });
 
   await page.goto("/");
-  await expect(page.getByText("Live connection")).toBeVisible();
+  const feed = page.getByRole("banner").getByRole("status");
+  await expect(feed).toHaveText("Live");
   await page.getByLabel("Sort by").selectOption("priceHigh");
   const focusedStar = page.getByRole("button", { name: "Watch AMZN" });
   await focusedStar.focus();
@@ -254,11 +255,11 @@ test("holds live sort while focused and pauses streaming on demand", async ({
   await page.getByLabel("Sort by").focus();
   await expect(page.locator("tbody tr").first()).toContainText("AMZN");
   await page.getByRole("button", { name: "Pause live updates" }).click();
-  await expect(page.getByText("Live updates paused")).toBeVisible();
+  await expect(feed).toHaveText(/^Paused\b/);
   await expect.poll(() => closes).toBe(1);
   await expect(page.locator("tbody tr").first()).toContainText("$130.00");
   snapshots = [first[0]!, quote("AMZN", 13500, 3)];
   await page.getByRole("button", { name: "Resume live updates" }).click();
-  await expect(page.getByText("Live connection")).toBeVisible();
+  await expect(feed).toHaveText("Live");
   await expect(page.locator("tbody tr").first()).toContainText("$135.00");
 });

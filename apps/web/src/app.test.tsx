@@ -115,7 +115,7 @@ describe("M2 routes", () => {
       Response.json({ ...simulate, stocks: [microsoft, apple] }),
     );
     const user = openApp();
-    expect(screen.getByText("Simulated market data")).toBeDefined();
+    expect(screen.getByText("Simulated data")).toBeDefined();
     await screen.findByRole("table");
     const table = () => screen.getByRole("table");
     const rows = () =>

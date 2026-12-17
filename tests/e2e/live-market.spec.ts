@@ -22,10 +22,8 @@ test("streams prices through one real socket and recovers from a disconnect", as
     };
   });
   await page.goto("/");
-  const feed = page
-    .getByRole("status")
-    .filter({ hasText: /Live connection|Reconnecting/ });
-  await expect(feed).toHaveText("Live connection");
+  const feed = page.getByRole("banner").getByRole("status");
+  await expect(feed).toHaveText("Live");
   const row = page.getByRole("row", { name: /AAPL Apple/ });
   const rowPrice = row.locator(".tick-price");
   async function displayedPrice() {
@@ -44,7 +42,7 @@ test("streams prices through one real socket and recovers from a disconnect", as
   await expect(feed).toContainText("Reconnecting");
   await expect(rowPrice).toContainText("$");
   await context.setOffline(false);
-  await expect(feed).toHaveText("Live connection");
+  await expect(feed).toHaveText("Live");
   const reconnectedPrice = await displayedPrice();
   await expect
     .poll(displayedPrice, { timeout: 10_000 })
