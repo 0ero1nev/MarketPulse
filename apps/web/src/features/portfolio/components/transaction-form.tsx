@@ -1,5 +1,6 @@
 import type { StockWithQuote } from "@marketpulse/shared";
 import { useState, type SubmitEvent } from "react";
+import { SelectControl } from "../../../components/select-control";
 import { type Transaction } from "../domain/ledger";
 import { usePortfolio } from "../stores/portfolio-store";
 
@@ -76,7 +77,7 @@ export function TransactionForm({
       <div className="portfolio-fields">
         <label className="field">
           <span>Stock</span>
-          <select
+          <SelectControl
             name="symbol"
             required
             defaultValue={transaction?.symbol ?? ""}
@@ -89,14 +90,14 @@ export function TransactionForm({
                 {stock.symbol} · {stock.name}
               </option>
             ))}
-          </select>
+          </SelectControl>
         </label>
         <label className="field">
           <span>Side</span>
-          <select name="side" defaultValue={transaction?.side ?? "BUY"}>
+          <SelectControl name="side" defaultValue={transaction?.side ?? "BUY"}>
             <option value="BUY">Buy</option>
             <option value="SELL">Sell</option>
-          </select>
+          </SelectControl>
         </label>
         <label className="field">
           <span>Quantity</span>

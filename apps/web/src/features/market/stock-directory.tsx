@@ -2,6 +2,7 @@ import type { Quote, StockWithQuote } from "@marketpulse/shared";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { selectQuote, useMarketStore } from "../../stores/market-store";
+import { SelectControl } from "../../components/select-control";
 import { StatusPanel } from "../../components/status-panel";
 import { relativeChange } from "../../utils/market-format";
 import { StockTable, type SortColumn, type SortDirection } from "./stock-table";
@@ -111,18 +112,16 @@ export function StockDirectory({
         </label>
         <label className="field">
           <span>Sort by</span>
-          <span className="sort-control">
-            <select
-              value={sort}
-              onChange={(event) => setSort(event.target.value as Sort)}
-            >
-              {Object.entries(sorts).map(([value, [, , label]]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </span>
+          <SelectControl
+            value={sort}
+            onChange={(event) => setSort(event.target.value as Sort)}
+          >
+            {Object.entries(sorts).map(([value, [, , label]]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </SelectControl>
         </label>
       </div>
       {ordered.length ? (

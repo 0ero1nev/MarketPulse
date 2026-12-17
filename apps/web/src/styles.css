@@ -329,31 +329,35 @@ button:disabled {
   font-weight: 400;
 }
 
-.sort-control {
-  position: relative;
+.select-control {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   color: var(--color-ink);
 }
 
-.sort-control::after {
-  content: "";
-  position: absolute;
-  inset-inline-end: 0.9rem;
-  top: calc(50% - 0.25rem);
-  width: 0.48rem;
-  height: 0.48rem;
-  border-inline-end: 2px solid currentColor;
-  border-bottom: 2px solid currentColor;
-  transform: rotate(45deg);
+.select-control > * {
+  grid-area: 1 / 1;
+}
+
+.select-chevron {
+  align-self: center;
+  justify-self: end;
+  margin-inline-end: 0.9rem;
+  width: 0.65rem;
+  height: 0.42rem;
+  background: currentColor;
+  clip-path: polygon(0 15%, 14% 0, 50% 58%, 86% 0, 100% 15%, 50% 100%);
   pointer-events: none;
 }
 
-.sort-control select {
+.select-control select {
   appearance: none;
-  padding-inline-end: 2.2rem;
+  width: 100%;
+  padding-inline-end: 2.25rem;
+  text-overflow: ellipsis;
 }
 
-.sort-control select:focus-visible {
+.select-control select:focus-visible {
   outline: 2px solid transparent;
   outline-offset: -2px;
   border-color: var(--color-accent);
@@ -362,8 +366,13 @@ button:disabled {
 }
 
 @media (forced-colors: active) {
-  .sort-control select:focus-visible {
+  .select-control select:focus-visible {
     outline-color: Highlight;
+  }
+
+  .select-chevron {
+    forced-color-adjust: none;
+    color: ButtonText;
   }
 }
 
@@ -857,8 +866,7 @@ button:disabled {
   margin-block: 0.75rem;
 }
 
-.portfolio-fields input,
-.portfolio-fields select {
+.portfolio-fields input {
   width: 100%;
 }
 
@@ -958,8 +966,21 @@ button:disabled {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .portfolio-sort select {
-    max-width: 10rem;
+  .directory-tools .field {
+    width: 100%;
+  }
+
+  .holdings-header {
+    flex-wrap: wrap;
+  }
+
+  .portfolio-sort {
+    flex-basis: 100%;
+  }
+
+  .select-control select {
+    min-height: 3rem;
+    font-size: 1rem;
   }
 }
 

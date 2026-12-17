@@ -48,8 +48,39 @@ test("records, edits, persists, and deletes a position and opens the stock detai
   await history;
   await expect(chart.locator("#chart-reading")).toContainText("Net trades");
 
+  await page.setViewportSize({ width: 320, height: 760 });
+  const sort = page.getByRole("combobox", { name: "Sort holdings" });
+  await sort.selectOption("return");
+  await expect(
+    holdings.getByRole("columnheader", { name: "Return" }),
+  ).toHaveAttribute("aria-sort", "descending");
+  const fields = await sort.evaluate((control) => {
+    const select = control.getBoundingClientRect();
+    const chevron = control.nextElementSibling!.getBoundingClientRect();
+    return {
+      width: select.width,
+      height: select.height,
+      fontSize: parseFloat(getComputedStyle(control).fontSize),
+      inset: select.right - chevron.right,
+      centerOffset: Math.abs(
+        select.top + select.height / 2 - chevron.top - chevron.height / 2,
+      ),
+    };
+  });
+  expect(fields.width).toBeGreaterThan(240);
+  expect(fields.height).toBeGreaterThanOrEqual(48);
+  expect(fields.fontSize).toBeGreaterThanOrEqual(16);
+  expect(fields.inset).toBeGreaterThan(12);
+  expect(fields.centerOffset).toBeLessThan(1);
+
   await page.getByRole("button", { name: "Edit AAPL buy" }).click();
   const edit = page.getByRole("form", { name: "Edit transaction" });
+  await expect(
+    edit.getByRole("combobox", { name: "Stock", exact: true }),
+  ).toHaveCSS("font-size", "16px");
+  await expect(
+    edit.getByRole("combobox", { name: "Side", exact: true }),
+  ).toHaveCSS("appearance", "none");
   await edit.getByLabel("Quantity").fill("3");
   await edit.getByRole("button", { name: "Save transaction" }).click();
   await expect(summary.getByText("$300.00", { exact: true })).toBeVisible();

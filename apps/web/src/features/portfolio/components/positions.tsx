@@ -1,5 +1,6 @@
 import type { StockWithQuote } from "@marketpulse/shared";
 import { useState } from "react";
+import { SelectControl } from "../../../components/select-control";
 import { Link } from "react-router";
 import { StatusPanel } from "../../../components/status-panel";
 import {
@@ -129,12 +130,12 @@ export function PortfolioHoldings({
       </section>
 
       <section className="panel" aria-labelledby="portfolio-holdings-heading">
-        <header className="panel-header">
+        <header className="panel-header holdings-header">
           <h2 id="portfolio-holdings-heading">Holdings</h2>
           {!!holdings.length && (
             <label className="field portfolio-sort">
               <span>Sort holdings</span>
-              <select
+              <SelectControl
                 value={sort}
                 onChange={(event) => setSort(event.target.value as Sort)}
               >
@@ -143,7 +144,7 @@ export function PortfolioHoldings({
                     {label}
                   </option>
                 ))}
-              </select>
+              </SelectControl>
             </label>
           )}
         </header>
