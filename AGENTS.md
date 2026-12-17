@@ -20,7 +20,18 @@ MarketPulse is a simulated US equity dashboard and local portfolio tracker. Work
 - Reuse shared components and centralized design tokens. Align labels, field heights, icon centers, text insets, panel edges, and menus. Check default, focus, hover, disabled, selected, and expanded states where relevant.
 - Use `SelectControl` for single-choice fields. Center its chevron with a consistent trailing inset and reserve space for it. Match the themed picker to the field's edges, palette, and spacing. Keep the platform picker available where native picker styling is unsupported.
 - At phone widths, stack fields where needed. Select text is at least 16 px, fields are at least 48 px tall, and themed options are at least 44 px tall. Check 320 px and a typical phone width for wrapping, menu placement, touch operation, and keyboard selection and dismissal.
-- Preserve visible focus and accessible names, honor reduced motion, and use signs or text alongside market colors. Keep the simulated-data label visible. Handle loading, empty, error, and disconnected states.
+- Preserve visible focus and accessible names, honor reduced motion, and use signs or text alongside market colors. Keep the simulated-data label visible.
+
+## Asynchronous UI States
+
+Every asynchronous feature must explicitly handle initial loading, success, empty results, errors, background refreshing, and retry where applicable. Handle disconnected or stale data where the feature depends on a live connection.
+
+- Prefer skeleton layouts for initial content loading. Keep loading feedback scoped to the affected component.
+- Preserve existing data during safe background refreshes.
+- Prevent duplicate submissions while a submission is pending.
+- Never show loading indicators for routine WebSocket price updates.
+- All loading states must be responsive, accessible, and consistent with the design system.
+- Verify loading transitions using the [visual-qa skill](.agents/skills/visual-qa/SKILL.md).
 
 ## Verification and documentation
 
