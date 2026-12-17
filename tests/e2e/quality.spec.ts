@@ -1,5 +1,61 @@
 import { expect, test, type WebSocketRoute } from "@playwright/test";
 
+test("keeps unusually wide quotes inside their columns at 320 px", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.routeWebSocket("**/ws", () => {});
+  await page.route("**/api/stocks", (route) =>
+    route.fulfill({
+      json: {
+        streamId: "94040cef-e9d1-4ff8-b6e6-ec7431045cf8",
+        simulated: true,
+        stocks: [
+          {
+            stock: {
+              symbol: "LONGTICKER",
+              name: "International Multinational Telecommunications Corporation",
+              exchange: "NYSE",
+              sector: "Technology",
+              currency: "USD",
+            },
+            quote: {
+              symbol: "LONGTICKER",
+              priceCents: 123456789,
+              previousCloseCents: 101,
+              sequence: 1,
+              asOfMs: 1770000000000,
+            },
+          },
+        ],
+      },
+    }),
+  );
+  await page.goto("/");
+  const row = page.getByRole("row").filter({ hasText: "LONGTICKER" });
+  await expect(row).toContainText("$1,234,567.89");
+  const cells = row.locator("th, td");
+  expect(
+    await cells.evaluateAll((elements) =>
+      elements.every((cell) => {
+        const bounds = cell.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(cell);
+        return [...range.getClientRects()].every(
+          (rect) => rect.left >= bounds.left && rect.right <= bounds.right,
+        );
+      }),
+    ),
+  ).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
+  await row.getByRole("button", { name: "Watch LONGTICKER" }).click();
+  await expect(
+    row.getByRole("button", { name: "Watch LONGTICKER" }),
+  ).toHaveAttribute("aria-pressed", "true");
+});
+
 test("keeps keyboard focus in context and sizes chart controls for touch", async ({
   page,
 }) => {

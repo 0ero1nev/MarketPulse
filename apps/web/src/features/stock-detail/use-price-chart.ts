@@ -54,7 +54,7 @@ export function usePriceChart<Point extends ClosePoint>(
         attributionLogo: false,
       },
       grid: { vertLines: { visible: false }, horzLines: { color: border } },
-      timeScale: { borderColor: border, rightOffset: 2 },
+      timeScale: { borderColor: border, fixLeftEdge: true, fixRightEdge: true },
       rightPriceScale: { borderColor: border },
       crosshair: { vertLine: { color: accent }, horzLine: { color: accent } },
       handleScroll: { vertTouchDrag: false, mouseWheel: false },
