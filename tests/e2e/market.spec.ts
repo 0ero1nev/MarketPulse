@@ -19,7 +19,10 @@ test("browses real REST data, switches chart periods, and persists a watchlist",
 
   await page.getByRole("searchbox", { name: "Search" }).fill("apple");
   await expect(page.getByText("1 stock shown")).toBeVisible();
-  await page.getByRole("link", { name: "AAPL Apple" }).click();
+  const stockCell = page.getByRole("rowheader", { name: "AAPL Apple" });
+  const cell = await stockCell.boundingBox();
+  if (!cell) throw new Error("Expected the AAPL stock cell to be visible");
+  await page.mouse.click(cell.x + cell.width - 5, cell.y + cell.height / 2);
   await expect(
     page.getByRole("heading", { name: "Apple", exact: true }),
   ).toBeVisible();

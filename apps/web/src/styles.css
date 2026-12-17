@@ -407,12 +407,26 @@ button:disabled {
   background: var(--color-accent-soft);
 }
 
+.market-table th[scope="row"] {
+  position: relative;
+}
+
 .stock-link {
   display: inline-flex;
   flex-direction: column;
   justify-content: center;
   min-height: 2.75rem;
   max-width: 100%;
+}
+
+.stock-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.stock-link:focus-visible {
+  outline-offset: 0;
 }
 
 .stock-link:hover .ticker {
