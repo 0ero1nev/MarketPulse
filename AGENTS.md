@@ -42,3 +42,14 @@ Read the relevant skill before working in its area. Start with the smallest appl
 | [ui-development](.agents/skills/ui-development/SKILL.md)               | Adjust tokens, layout, controls, or accessible interaction                         |
 | [testing](.agents/skills/testing/SKILL.md)                             | Build fixtures, add regression coverage, or verify a milestone                     |
 | [code-review](.agents/skills/code-review/SKILL.md)                     | Review a proposed change or a milestone before delivery                            |
+
+Use these external skills alongside the applicable project skills. MarketPulse rules and the approved task scope take precedence over generic guidance. See [setup and provenance](docs/ai-workflow.md#external-skills).
+
+| Skill                                                                              | When to apply                                                         |
+| ---------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| [frontend-design](.agents/skills/frontend-design/SKILL.md)                         | Before designing a new page or changing a major UI flow               |
+| [vercel-react-best-practices](.agents/skills/vercel-react-best-practices/SKILL.md) | When implementing, refactoring, or reviewing React components         |
+| `web-design-guidelines`                                                            | After UI changes, when reviewing accessibility, usability, and layout |
+| [playwright-cli](.agents/skills/playwright-cli/SKILL.md)                           | For exploratory browser checks at desktop and mobile widths           |
+
+For MarketPulse Playwright CLI checks, use a dedicated session with simulated data. Keep credential and browser-profile examples out of this project's browser verification.

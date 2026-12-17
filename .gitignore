@@ -8,3 +8,6 @@ test-results/
 .env.*
 !.env.example
 .DS_Store
+
+# Restore this skill from skills-lock.json.
+/.agents/skills/web-design-guidelines/

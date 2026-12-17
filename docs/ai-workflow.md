@@ -18,6 +18,32 @@ The six skill paths from the original brief remain stable. The architecture skil
 6. **Human review.** Give the reviewer enough evidence to verify the change and its trade-offs. Record human sign-off only when received. Keep any explicit approval gates for the next milestone or external submission.
 7. **Document and commit.** Update changed behavior and contract docs, record meaningful decisions and actual verification, and make a coherent local commit.
 
+## External skills
+
+From the repository root, restore and list the project-level Codex skills with the pinned [Vercel Skills CLI](https://github.com/vercel-labs/skills). The lockfile records each upstream commit and content hash.
+
+```sh
+npx --yes skills@1.11.0 install --agent codex --frozen-lockfile
+npx --yes skills@1.11.0 list --agent codex
+```
+
+| Skill                         | Upstream source                                                                              | Repository handling                                                                                               |
+| ----------------------------- | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `frontend-design`             | [Anthropic](https://github.com/anthropics/skills/tree/main/skills/frontend-design)           | Tracked snapshot with its Apache-2.0 license                                                                      |
+| `vercel-react-best-practices` | [Vercel](https://github.com/vercel-labs/agent-skills/tree/main/skills/react-best-practices)  | Tracked snapshot, declared MIT in the skill metadata                                                              |
+| `web-design-guidelines`       | [Vercel](https://github.com/vercel-labs/agent-skills/tree/main/skills/web-design-guidelines) | Restored locally from the lockfile. The skill wrapper has no explicit redistribution terms in the reviewed source |
+| `playwright-cli`              | [Microsoft](https://github.com/microsoft/playwright-cli/tree/main/skills/playwright-cli)     | Tracked snapshot, Apache-2.0 under the upstream repository license                                                |
+
+See [third-party notices](third-party-skills.md) for the bundled licenses. Review the source, license, and lockfile diff together when updating a skill. Start a new Codex session after restoring skills so Codex can discover them from `.agents/skills`.
+
+For interactive browser checks, run a command from the skill using the pinned [Microsoft Playwright CLI](https://playwright.dev/docs/getting-started-cli), for example:
+
+```sh
+npx --yes --package=@playwright/cli@0.1.26 playwright-cli --version
+```
+
+The skill's upstream examples include credential inspection and browser-profile deletion. The [Skills.sh audit](https://skills.sh/microsoft/playwright-cli/playwright-cli/security/snyk) flags those examples and third-party page content. Use the skill for isolated MarketPulse sessions with simulated data. The repository's automated coverage runs through its separate `@playwright/test` dependency and `pnpm test:e2e`.
+
 ## Engineering cases
 
 | Case                                                                         | Control introduced                                                                                               | Evidence                                                                                                                                                                                              |
@@ -27,7 +53,7 @@ The six skill paths from the original brief remain stable. The architecture skil
 | Editing a purchase can make a later sale invalid                             | Replay the candidate ledger before committing it and retain the last valid ledger after rejection                | [Ledger persistence tests](../apps/web/src/features/portfolio/tests/portfolio-store.test.ts) and [exact-value accounting fixtures](../apps/web/src/features/portfolio/tests/portfolio-domain.test.ts) |
 | Styling a select field left the expanded system picker visually inconsistent | Theme the native picker where supported and check its open-state alignment and keyboard dismissal                | [Browser regression](../tests/e2e/quality.spec.ts)                                                                                                                                                    |
 
-The milestone entries below describe observed work. The templates in `docs/prompts` are examples for future tasks. This repository setup uses project-local instructions and a separate review pass. It does not depend on external skill installations or multi-agent orchestration.
+The milestone entries below describe observed work. The templates in `docs/prompts` are examples for future tasks. The recorded milestones used project-local instructions and a separate review pass. External skills supplement those instructions for future development and verification.
 
 ## M0 · Foundation
 
@@ -120,3 +146,9 @@ The [portfolio ADR](decisions/0004-local-portfolio-ledger.md) records the fixed-
 The user supplied a proposal to separate rules, skills, and workflow after the portfolio and UI work. Codex used the host Skill Creator guidance to retain the original six skill paths, add state-management and financial-accounting skills, and introduce package-local rules. The workflow and examples link to existing code and tests. No independent-agent review or human sign-off was recorded for this change.
 
 For the configuration change, all eight skill folders passed the host metadata validator. Local links and section anchors passed the documentation check. `pnpm check` passed formatting, lint, strict type checking, 52 Vitest tests, and production builds. Browser tests were outside this documentation-only verification.
+
+## Project-level external skill installation
+
+Codex installed four external skills for this repository. A frozen restore in an empty directory reproduced all four skill trees byte for byte. Skills CLI listed them as project-level Codex skills, and its project update check reported all four up to date. The existing `websocket-development`, `state-management`, and `financial-accounting` skills cover the three project-specific areas in the proposal.
+
+`pnpm check` passed formatting, lint, strict type checking, 52 Vitest tests, and production builds. `PLAYWRIGHT_USE_SYSTEM_CHROME=1 pnpm test:e2e` passed all 14 desktop and mobile-profile tests. Playwright CLI 0.1.26 also opened the local Market dashboard in Chrome and captured the page with 12 stocks and a live connection. Chrome reported a 404 for the development favicon request.

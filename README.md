@@ -78,7 +78,7 @@ socket.addEventListener("message", ({ data }) => console.log(data));
 JS
 ```
 
-Read the [requirements](docs/requirements.md), [architecture](docs/architecture.md), [decisions](docs/decisions/), and [milestone plan](docs/development-plan.md) for scope and trade-offs. The repository separates [global and package rules](AGENTS.md), [project skills](AGENTS.md#skill-selection), and the [AI workflow and case log](docs/ai-workflow.md). [Reusable prompts](docs/prompts/) cover future socket, portfolio, and UI work.
+Read the [requirements](docs/requirements.md), [architecture](docs/architecture.md), [decisions](docs/decisions/), and [milestone plan](docs/development-plan.md) for scope and trade-offs. The repository separates [global and package rules](AGENTS.md), [project skills](AGENTS.md#skill-selection), and the [AI workflow and case log](docs/ai-workflow.md). See [external skill setup](docs/ai-workflow.md#external-skills) to restore the pinned Codex skills. [Reusable prompts](docs/prompts/) cover future socket, portfolio, and UI work.
 
 ## Verification and limitations
 

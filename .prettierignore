@@ -4,3 +4,7 @@ dist/
 coverage/
 playwright-report/
 test-results/
+/.agents/skills/frontend-design/
+/.agents/skills/playwright-cli/
+/.agents/skills/vercel-react-best-practices/
+/.agents/skills/web-design-guidelines/
