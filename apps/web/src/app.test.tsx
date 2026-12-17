@@ -8,6 +8,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   act,
   cleanup,
+  fireEvent,
   render,
   screen,
   waitFor,
@@ -17,7 +18,9 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./app/app";
+import { historyQuery } from "./services/api/market";
 import { useMarketStore } from "./stores/market-store";
+import { usePortfolio } from "./features/portfolio/stores/portfolio-store";
 import { useWatchlist } from "./features/watchlist/watchlist-store";
 
 vi.mock("./features/stock-detail/use-price-chart", async (original) => {
@@ -237,5 +240,131 @@ describe("M2 routes", () => {
     expect(
       screen.getByRole("button", { name: "1Y" }).getAttribute("aria-pressed"),
     ).toBe("true");
+  });
+});
+
+function pendingRequest<T>() {
+  let reject: (error: Error) => void = () => {};
+  const promise = new Promise<T>((_, fail) => {
+    reject = fail;
+  });
+  return { promise, reject };
+}
+
+describe("asynchronous feedback", () => {
+  it("keeps the latest snapshot during a failed refresh and allows recovery", async () => {
+    const refresh = pendingRequest<Response>();
+    fetchMock
+      .mockResolvedValueOnce(Response.json({ ...simulate, stocks: [apple] }))
+      .mockReturnValueOnce(refresh.promise)
+      .mockResolvedValueOnce(Response.json({ ...simulate, stocks: [] }));
+
+    const user = openApp();
+    const stockLink = await screen.findByRole("link", { name: "AAPL Apple" });
+    await user.click(screen.getByRole("button", { name: "Refresh data" }));
+    expect(
+      screen.getByRole<HTMLButtonElement>("button", { name: "Refreshing…" })
+        .disabled,
+    ).toBe(true);
+    expect(stockLink.isConnected).toBe(true);
+    refresh.reject(new TypeError("network error"));
+
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Showing the last available snapshot",
+    );
+    expect(stockLink.isConnected).toBe(true);
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("No stocks are available")).toBeDefined();
+    expect(stockLink.isConnected).toBe(false);
+  });
+
+  it("keeps compatible chart data through a background failure and retry", async () => {
+    const pending = pendingRequest<Response>();
+    fetchMock
+      .mockResolvedValueOnce(Response.json({ ...simulate, data: apple }))
+      .mockImplementationOnce(async () => history("1D", 11111))
+      .mockReturnValueOnce(pending.promise)
+      .mockImplementationOnce(async () => history("1D", 11222));
+
+    const user = openApp("/stocks/AAPL");
+    expect(await screen.findByText("$111.11")).toBeDefined();
+    const chart = within(
+      screen.getByRole("figure", { name: "AAPL price chart" }),
+    );
+    act(() => {
+      void queryClient.invalidateQueries({
+        queryKey: historyQuery("AAPL", "1D").queryKey,
+      });
+    });
+    expect(await chart.findByText("Refreshing price history…")).toBeDefined();
+    expect(chart.getByText("$111.11")).toBeDefined();
+
+    pending.reject(new Error("History temporarily unavailable"));
+    expect((await chart.findByRole("alert")).textContent).toContain(
+      "Showing the last available history",
+    );
+    expect(chart.getByText("$111.11")).toBeDefined();
+    await user.click(chart.getByRole("button", { name: "Retry chart" }));
+    expect(await chart.findByText("$112.22")).toBeDefined();
+    expect(chart.queryByText("$111.11")).toBeNull();
+  });
+
+  it("disables a pending transaction and accepts one retry after failure", async () => {
+    const initialStore = usePortfolio.getState();
+    const pending = pendingRequest<void>();
+    const save = vi
+      .fn()
+      .mockReturnValueOnce(pending.promise)
+      .mockResolvedValueOnce(undefined);
+    usePortfolio.setState({ save });
+    try {
+      fetchMock.mockResolvedValueOnce(
+        Response.json({ ...simulate, stocks: [apple] }),
+      );
+      const user = openApp("/portfolio");
+      const add = await screen.findByRole<HTMLButtonElement>("button", {
+        name: "Add transaction",
+      });
+      await waitFor(() => expect(add.disabled).toBe(false));
+      await user.click(add);
+      const form = screen.getByRole<HTMLFormElement>("form", {
+        name: "Add transaction",
+      });
+      const fields = within(form);
+      await user.selectOptions(
+        fields.getByRole("combobox", { name: "Stock" }),
+        "AAPL",
+      );
+      await user.type(fields.getByLabelText("Quantity"), "2");
+      await user.type(fields.getByLabelText("Execution price (USD)"), "100");
+
+      act(() => {
+        fireEvent.submit(form);
+        fireEvent.submit(form);
+      });
+      await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+      expect(
+        fields.getByRole<HTMLButtonElement>("button", {
+          name: "Saving transaction…",
+        }).disabled,
+      ).toBe(true);
+      fireEvent.submit(form);
+      expect(save).toHaveBeenCalledTimes(1);
+
+      pending.reject(new Error("Sale exceeds available shares"));
+      expect((await fields.findByRole("alert")).textContent).toBe(
+        "Sale exceeds available shares",
+      );
+      expect(fields.getByLabelText<HTMLInputElement>("Quantity").value).toBe(
+        "2",
+      );
+      await user.click(
+        fields.getByRole("button", { name: "Save transaction" }),
+      );
+      await waitFor(() => expect(form.isConnected).toBe(false));
+      expect(save).toHaveBeenCalledTimes(2);
+    } finally {
+      usePortfolio.setState(initialStore, true);
+    }
   });
 });

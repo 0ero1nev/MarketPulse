@@ -22,7 +22,7 @@ All successes are HTTP 200 JSON. The API responds with `Cache-Control: no-store`
 
 Invalid route parameters or query fields return 400 `INVALID_REQUEST`. Unknown symbols and API routes return 404 `NOT_FOUND`. Provider unavailability returns 503 `UNAVAILABLE`. Unexpected failures return 500 `INTERNAL`. Errors have the shape `{ error: { code, message } }`.
 
-History defaults to 1D. It returns ascending, unique, UTC epoch-aligned bucket starts from the bucket intersecting the start of the window through the quote timestamp, including the current partial bucket. Unobserved buckets can be absent after a process pause. Each candle contains `time`, `openCents`, `highCents`, `lowCents`, `closeCents`, and nonnegative integer `volume`. `throughSequence` identifies the latest quote included in that atomic history read. Its closing price matches that quote.
+History defaults to 1D. It returns ascending, unique, UTC epoch-aligned bucket starts from the bucket intersecting the start of the window through the quote timestamp, including the current partial bucket. Unobserved buckets can be absent after a process pause. Each candle contains `time`, `openCents`, `highCents`, `lowCents`, `closeCents`, and nonnegative integer `volume`. `throughSequence` identifies the latest quote included in that atomic history read. When candles are available, the last closing price matches that quote. A successful response can contain an empty candle array when there are no prices for the requested range.
 
 | Range | Lookback | Candle interval                    |
 | ----- | -------- | ---------------------------------- |

@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 
 import { FeedStatus } from "../components/feed-status";
+import { RouteErrorBoundary } from "./route-error-boundary";
 
 export function Layout() {
   const { pathname } = useLocation();
@@ -48,7 +49,9 @@ export function Layout() {
         </div>
       </header>
       <main className="dashboard" id="main" ref={content} tabIndex={-1}>
-        <Outlet />
+        <RouteErrorBoundary key={pathname}>
+          <Outlet />
+        </RouteErrorBoundary>
       </main>
     </>
   );

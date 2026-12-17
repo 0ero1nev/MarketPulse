@@ -1,7 +1,8 @@
 import { rangeSettings, ranges, type Range } from "@marketpulse/shared";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { StatusPanel } from "../../../components/status-panel";
+import { EmptyState, ErrorState } from "../../../components/feedback";
+import { QueryFeedback } from "../../../components/query-feedback";
 import { historyQuery } from "../../../services/api/market";
 import { useMarketStore } from "../../../stores/market-store";
 import { PriceChart } from "../../stock-detail/price-chart";
@@ -49,8 +50,13 @@ export function PortfolioHistory({
     queries: symbols.map((symbol) => historyQuery(symbol, range)),
     combine: (queries) => ({
       data: queries.flatMap(({ data }) => (data ? [data] : [])),
-      failed: queries.some(({ isError }) => isError),
-      retry: () => queries.forEach(({ refetch }) => void refetch()),
+      isError: queries.some(({ isError }) => isError),
+      isFetching: queries.some(({ isFetching }) => isFetching),
+      isPaused: queries.some(({ isPaused }) => isPaused),
+      refetch: () =>
+        queries
+          .filter(({ isError }) => isError)
+          .forEach(({ refetch }) => void refetch({ cancelRefetch: false })),
     }),
   });
   const revision = stream ?? results.data[0]?.streamId;
@@ -68,6 +74,9 @@ export function PortfolioHistory({
       })),
     };
   }, [bucket, ledger, range, ready, results.data]);
+
+  const failed =
+    !data && results.isError && !results.isFetching && !results.isPaused;
 
   return (
     <section
@@ -110,14 +119,8 @@ export function PortfolioHistory({
           </p>
         )}
       </div>
-      {results.failed && (
-        <StatusPanel kind="error" title="Some history could not be refreshed">
-          <button className="button" type="button" onClick={results.retry}>
-            Retry history
-          </button>
-        </StatusPanel>
-      )}
       <PriceChart
+        key={`${range}:${revision ?? ""}:${symbols.join(",")}`}
         symbol="PORTFOLIO"
         title="Historical portfolio market value chart"
         range={range}
@@ -125,20 +128,37 @@ export function PortfolioHistory({
         candles={data?.points}
         help="Hover or use ← and → to inspect interval-end market value and net trades. The date marks the start of the interval."
         readout={(point) => `Net trades ${money(point.tradeFlow, true)}`}
-      >
-        {!data ? (
-          results.failed ? (
-            <StatusPanel title="Portfolio history is unavailable" />
-          ) : (
-            <StatusPanel kind="loading" title="Loading portfolio history…" />
+        {...(!data && !failed
+          ? {
+              loadingLabel: results.isPaused
+                ? "Waiting for a network connection…"
+                : "Loading portfolio history…",
+            }
+          : {})}
+        feedback={
+          data && (
+            <QueryFeedback
+              query={results}
+              refreshing="Refreshing portfolio history…"
+              failure="Portfolio history refresh failed. Showing the last available history."
+              retryLabel="Retry history"
+            />
           )
-        ) : !data.points.length ? (
-          <StatusPanel title="No historical values in this range">
+        }
+      >
+        {failed ? (
+          <ErrorState
+            title="Portfolio history couldn't load"
+            retryLabel="Retry history"
+            onRetry={results.refetch}
+          />
+        ) : data && !data.points.length ? (
+          <EmptyState title="No historical values in this range">
             <p>
               Values appear after a pricing interval completes. Try a longer
               range for older activity.
             </p>
-          </StatusPanel>
+          </EmptyState>
         ) : null}
       </PriceChart>
     </section>

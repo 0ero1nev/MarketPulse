@@ -5,6 +5,8 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
+import { Skeleton } from "../../components/feedback";
+import { ChartSkeleton } from "./chart-skeleton";
 import { dateLabel, price } from "../../utils/market-format";
 import { isIntraday, usePriceChart, type ClosePoint } from "./use-price-chart";
 
@@ -15,6 +17,8 @@ export function PriceChart<Point extends ClosePoint>({
   streamId,
   range,
   children,
+  loadingLabel,
+  feedback,
   readout,
   help = "Hover or use ← and → to inspect closing prices.",
   title,
@@ -25,6 +29,8 @@ export function PriceChart<Point extends ClosePoint>({
   streamId: string | undefined;
   range: Range;
   children?: ReactNode;
+  loadingLabel?: string;
+  feedback?: ReactNode;
   readout?: (point: Point) => string;
   help?: string;
   title?: string;
@@ -116,15 +122,23 @@ export function PriceChart<Point extends ClosePoint>({
             {readout && <span>{readout(current)}</span>}
           </p>
         )}
+        {loadingLabel && <Skeleton width="9rem" />}
+        {feedback}
       </figcaption>
       <span className="sr-only" role="status">
         {announcement?.candles === candles ? announcement?.text : undefined}
       </span>
       <div className="plot-frame">
-        <div className="chart-plot" ref={host} inert={Boolean(children)} />
-        {children && <div className="chart-overlay">{children}</div>}
+        <div className="chart-plot" ref={host} inert={!current} />
+        {loadingLabel ? (
+          <div className="chart-overlay">
+            <ChartSkeleton label={loadingLabel} />
+          </div>
+        ) : (
+          children && <div className="chart-overlay">{children}</div>
+        )}
       </div>
-      {current && (
+      {current ? (
         <div className="chart-footer">
           <p id="chart-help">{help}</p>
           <p>
@@ -137,6 +151,10 @@ export function PriceChart<Point extends ClosePoint>({
               TradingView
             </a>
           </p>
+        </div>
+      ) : (
+        <div className="chart-footer" aria-hidden="true">
+          {loadingLabel && <Skeleton width="min(100%, 16rem)" />}
         </div>
       )}
     </figure>

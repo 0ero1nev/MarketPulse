@@ -1,6 +1,6 @@
 import type { StockWithQuote } from "@marketpulse/shared";
-import { useLayoutEffect, useRef, useState } from "react";
-import { StatusPanel } from "../../../components/status-panel";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { EmptyState } from "../../../components/feedback";
 import { type Ledger, type Transaction } from "../domain/ledger";
 import { usePortfolio } from "../stores/portfolio-store";
 import { TransactionForm } from "./transaction-form";
@@ -13,9 +13,11 @@ const executedTime = new Intl.DateTimeFormat("en-US", {
 export function PortfolioTransactions({
   trades,
   stocks,
+  availability,
 }: {
   trades: Ledger["trades"];
   stocks: StockWithQuote[];
+  availability?: ReactNode;
 }) {
   const [editor, setEditor] = useState<Transaction | "new">();
   const [deletion, setDeletion] = useState<Transaction>();
@@ -66,6 +68,9 @@ export function PortfolioTransactions({
           Add transaction
         </button>
       </header>
+      {availability && (
+        <div className="portfolio-panel-body">{availability}</div>
+      )}
       {(editor || deletion) && (
         <div ref={area} tabIndex={-1} className="portfolio-editor">
           {editor && (
@@ -144,6 +149,7 @@ export function PortfolioTransactions({
                         className="button"
                         type="button"
                         aria-label={`Edit ${transaction.symbol} ${transaction.side.toLowerCase()}`}
+                        disabled={!stocks.length}
                         onClick={() => {
                           setDeletion(undefined);
                           setEditor(transaction);
@@ -171,7 +177,7 @@ export function PortfolioTransactions({
           </table>
         </div>
       ) : (
-        <StatusPanel title="No transactions yet" />
+        <EmptyState title="No transactions yet" />
       )}
     </section>
   );

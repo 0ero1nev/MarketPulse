@@ -1,5 +1,6 @@
-import { Pause, Play } from "lucide-react";
+import { Pause, Play, RotateCw } from "lucide-react";
 
+import { Spinner } from "./feedback";
 import { marketSocket } from "../services/websocket/market-socket";
 import { useMarketStore, type ConnectionStatus } from "../stores/market-store";
 
@@ -14,16 +15,41 @@ const labels: Record<ConnectionStatus, string> = {
 
 export function FeedStatus() {
   const status = useMarketStore((state) => state.status);
+  const hasPrices = useMarketStore((state) => state.streamId !== undefined);
   const paused = status === "paused";
-  const toggleLabel = paused ? "Resume live updates" : "Pause live updates";
+  const unavailable = status === "unavailable";
+  const connecting =
+    status === "connecting" || status === "idle" || status === "reconnecting";
+  const stale =
+    status === "reconnecting" ||
+    unavailable ||
+    paused ||
+    (connecting && hasPrices);
+  const action = unavailable
+    ? { label: "Retry live updates", Icon: RotateCw }
+    : paused
+      ? { label: "Resume live updates", Icon: Play }
+      : { label: "Pause live updates", Icon: Pause };
+
+  function changeConnection() {
+    if (unavailable) marketSocket.stop();
+    if (paused || unavailable) marketSocket.start();
+    else marketSocket.stop("paused");
+  }
 
   return (
     <div className="feed-status">
       <div className="feed-info">
         <span className="connection-label" data-status={status} role="status">
-          {labels[status]}
-          {status === "reconnecting" && (
-            <span className="sr-only">, showing last known prices</span>
+          <span className="connection-state">
+            {connecting && <Spinner />}
+            {labels[status]}
+          </span>
+          {stale && (
+            <>
+              {" "}
+              <span className="feed-stale">Prices may be stale</span>
+            </>
           )}
         </span>
         <span className="feed-label">Simulated data</span>
@@ -31,14 +57,11 @@ export function FeedStatus() {
       <button
         className="feed-toggle"
         type="button"
-        aria-label={toggleLabel}
-        title={toggleLabel}
-        onClick={() => {
-          if (paused) marketSocket.start();
-          else marketSocket.stop("paused");
-        }}
+        aria-label={action.label}
+        title={action.label}
+        onClick={changeConnection}
       >
-        {paused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}
+        <action.Icon aria-hidden="true" />
       </button>
     </div>
   );

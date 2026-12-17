@@ -1,7 +1,17 @@
 import type { StocksResponse } from "@marketpulse/shared";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
-import { StatusPanel } from "../components/status-panel";
+import {
+  EmptyState,
+  ErrorState,
+  PageLoader,
+  RefreshingIndicator,
+} from "../components/feedback";
+import { QueryFeedback } from "../components/query-feedback";
+import {
+  HoldingsTableSkeleton,
+  PortfolioOverviewSkeleton,
+} from "../features/portfolio/components/portfolio-skeleton";
 import { PortfolioHistory } from "../features/portfolio/components/portfolio-history";
 import {
   PortfolioHoldings,
@@ -23,11 +33,17 @@ export default function PortfolioPage() {
   const market = useQuery(stocksQuery());
   const now = usePortfolioClock();
   const stocks = market.data?.stocks ?? [];
+  const loading = market.isPending && ledger.positions.size > 0;
 
   return (
     <>
       <div className="page-heading">
-        <h1>Portfolio</h1>
+        <div className="heading-feedback">
+          <h1>Portfolio</h1>
+          {market.isRefetching && (
+            <RefreshingIndicator>Refreshing market prices…</RefreshingIndicator>
+          )}
+        </div>
         <p>
           Record past trades and value your holdings using simulated quotes.
         </p>
@@ -38,25 +54,59 @@ export default function PortfolioPage() {
             {warning}
           </p>
         )}
-        {market.isError && (
-          <StatusPanel
-            kind="error"
-            title="Market prices could not be refreshed"
+        {!market.data && market.isError ? (
+          <div className="panel">
+            <ErrorState
+              title="Market prices couldn't load"
+              retryLabel="Retry market prices"
+              onRetry={() => void market.refetch()}
+            />
+          </div>
+        ) : market.data ? (
+          <QueryFeedback
+            query={market}
+            failure="Market refresh failed. Showing the last available prices."
+            retryLabel="Retry market prices"
+          />
+        ) : null}
+        {market.data && !stocks.length && (
+          <div className="panel">
+            <EmptyState title="No stocks are available for portfolio pricing" />
+          </div>
+        )}
+        {loading ? (
+          <PageLoader
+            label={
+              market.isPaused
+                ? "Waiting for a network connection…"
+                : "Loading portfolio prices…"
+            }
           >
-            <button
-              className="button"
-              type="button"
-              onClick={() => void market.refetch()}
-            >
-              Retry market prices
-            </button>
-          </StatusPanel>
+            <div className="portfolio-stack">
+              <PortfolioOverviewSkeleton rows={ledger.positions.size} />
+              <HoldingsTableSkeleton rows={ledger.positions.size} />
+            </div>
+          </PageLoader>
+        ) : (
+          <PortfolioValuation
+            ledger={ledger}
+            universe={market.data}
+            now={now}
+          />
         )}
-        {market.isPending && (
-          <StatusPanel kind="loading" title="Loading the stock directory…" />
-        )}
-        <PortfolioValuation ledger={ledger} universe={market.data} now={now} />
-        <PortfolioTransactions trades={ledger.trades} stocks={stocks} />
+        <PortfolioTransactions
+          trades={ledger.trades}
+          stocks={stocks}
+          availability={
+            market.isPending && !loading ? (
+              <RefreshingIndicator paused={market.isPaused}>
+                {market.isPaused
+                  ? "Waiting for a network connection…"
+                  : "Loading stocks for new transactions…"}
+              </RefreshingIndicator>
+            ) : undefined
+          }
+        />
         {!!transactions.length && (
           <PortfolioHistory ledger={ledger} now={now} />
         )}

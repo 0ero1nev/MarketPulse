@@ -1,6 +1,8 @@
 import { lazy, Suspense } from "react";
 import { Link, Route, Routes } from "react-router";
-import { StatusPanel } from "../components/status-panel";
+import { EmptyState, PageLoader } from "../components/feedback";
+import { PortfolioPageSkeleton } from "../features/portfolio/components/portfolio-skeleton";
+import { StockDetailSkeleton } from "../features/stock-detail/stock-detail-skeleton";
 import { MarketPage } from "../pages/market-page";
 import { WatchlistPage } from "../pages/watchlist-page";
 import { Layout } from "./layout";
@@ -17,11 +19,7 @@ export function App() {
         <Route
           path="portfolio"
           element={
-            <Suspense
-              fallback={
-                <StatusPanel title="Opening portfolio…" kind="loading" />
-              }
-            >
+            <Suspense fallback={<PortfolioPageSkeleton />}>
               <PortfolioPage />
             </Suspense>
           }
@@ -31,7 +29,14 @@ export function App() {
           element={
             <Suspense
               fallback={
-                <StatusPanel title="Opening stock details…" kind="loading" />
+                <>
+                  <span className="back-link" aria-hidden="true">
+                    ← Market
+                  </span>
+                  <PageLoader label="Opening stock details…">
+                    <StockDetailSkeleton />
+                  </PageLoader>
+                </>
               }
             >
               <StockDetailPage />
@@ -41,11 +46,11 @@ export function App() {
         <Route
           path="*"
           element={
-            <StatusPanel title="Page not found">
+            <EmptyState title="Page not found">
               <Link className="button" to="/">
                 Go to market
               </Link>
-            </StatusPanel>
+            </EmptyState>
           }
         />
       </Route>

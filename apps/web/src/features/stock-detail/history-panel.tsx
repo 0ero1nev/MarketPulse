@@ -1,7 +1,8 @@
 import { ranges, type HistoryResponse, type Range } from "@marketpulse/shared";
 import { useEffect, useMemo, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { StatusPanel } from "../../components/status-panel";
+import { EmptyState, ErrorState } from "../../components/feedback";
+import { QueryFeedback } from "../../components/query-feedback";
 import { historyQuery } from "../../services/api/market";
 import { useMarketStore } from "../../stores/market-store";
 import { projectHistory } from "./project-history";
@@ -72,54 +73,46 @@ function HistoryContent({ symbol, range }: { symbol: string; range: Range }) {
     void refetch({ cancelRefetch: false });
   }, [needsRefresh, data, isFetching, isError, refetch]);
 
+  const failed = !data && isError && !isFetching && !history.isPaused;
+  const loading = !data && !failed;
+
   return (
-    <>
-      {data && (isError || needsRefresh) && (
-        <div className="inline-message history-notice" role="status">
-          {isError ? (
-            <>
-              <span>Showing the last available history.</span>
-              <button
-                className="button"
-                type="button"
-                onClick={() => void refetch()}
-              >
-                Retry chart
-              </button>
-            </>
-          ) : (
-            "Syncing price history…"
-          )}
-        </div>
-      )}
-      <PriceChart
-        symbol={symbol}
-        range={range}
-        streamId={data?.streamId}
-        candles={data?.candles}
-        tail={projection?.tail}
-      >
-        {data ? null : isError ? (
-          <StatusPanel title="Price history couldn't load" kind="error">
-            <button
-              className="button"
-              type="button"
-              onClick={() => void history.refetch()}
-            >
-              Retry chart
-            </button>
-          </StatusPanel>
-        ) : (
-          <StatusPanel
-            title={
-              history.isPaused
-                ? "Waiting for a network connection…"
-                : "Loading price history…"
-            }
-            kind="loading"
+    <PriceChart
+      key={`${symbol}:${range}:${data?.streamId ?? ""}`}
+      symbol={symbol}
+      range={range}
+      streamId={data?.streamId}
+      candles={data?.candles}
+      tail={projection?.tail}
+      {...(loading
+        ? {
+            loadingLabel: history.isPaused
+              ? "Waiting for a network connection…"
+              : "Loading price history…",
+          }
+        : {})}
+      feedback={
+        data && (
+          <QueryFeedback
+            query={history}
+            refreshing="Refreshing price history…"
+            failure="Price history refresh failed. Showing the last available history."
+            retryLabel="Retry chart"
           />
-        )}
-      </PriceChart>
-    </>
+        )
+      }
+    >
+      {failed ? (
+        <ErrorState
+          title="Price history couldn't load"
+          retryLabel="Retry chart"
+          onRetry={() => void refetch()}
+        />
+      ) : data && !data.candles.length ? (
+        <EmptyState title="No price history in this range">
+          <p>Choose another range to look for available prices.</p>
+        </EmptyState>
+      ) : null}
+    </PriceChart>
   );
 }

@@ -6,9 +6,61 @@
     <meta name="theme-color" content="#fbd250" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>MarketPulse</title>
+    <script>
+      window.addEventListener(
+        "error",
+        (event) => {
+          if (
+            !(event.target instanceof HTMLScriptElement) ||
+            event.target.type !== "module"
+          )
+            return;
+          function showStartupError() {
+            const pending = document.getElementById("startup-status");
+            const failure = document.getElementById("startup-error");
+            if (!pending || !failure) return;
+            pending.hidden = true;
+            failure.hidden = false;
+          }
+          if (document.readyState === "loading") {
+            document.addEventListener("DOMContentLoaded", showStartupError, {
+              once: true,
+            });
+          } else {
+            showStartupError();
+          }
+        },
+        true,
+      );
+    </script>
+    <link rel="stylesheet" href="/src/styles.css" />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <header class="masthead">
+        <div class="masthead-content">
+          <span class="brand"
+            ><span class="brand-mark" aria-hidden="true">MP</span>
+            MarketPulse</span
+          >
+          <span class="feed-label">Simulated data</span>
+        </div>
+      </header>
+      <main class="dashboard">
+        <p class="page-loader" id="startup-status" role="status">
+          <span class="spinner" aria-hidden="true"></span> Starting MarketPulse…
+        </p>
+        <div class="panel" id="startup-error" hidden>
+          <div class="view-message" data-kind="error">
+            <p class="view-message-title" role="alert">
+              MarketPulse couldn't start
+            </p>
+            <a class="button" href="">Reload page</a>
+          </div>
+        </div>
+        <noscript>Enable JavaScript to open MarketPulse.</noscript>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

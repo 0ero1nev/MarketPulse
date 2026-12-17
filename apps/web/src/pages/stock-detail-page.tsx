@@ -5,7 +5,14 @@ import {
 } from "@marketpulse/shared";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams, useSearchParams } from "react-router";
-import { StatusPanel } from "../components/status-panel";
+import {
+  EmptyState,
+  ErrorState,
+  PageLoader,
+  RefreshingIndicator,
+} from "../components/feedback";
+import { QueryFeedback } from "../components/query-feedback";
+import { StockDetailSkeleton } from "../features/stock-detail/stock-detail-skeleton";
 import { HistoryPanel } from "../features/stock-detail/history-panel";
 import { WatchButton } from "../features/watchlist/watch-button";
 import { useMarketInterest } from "../services/websocket/use-market-interest";
@@ -23,11 +30,11 @@ import {
 function MissingStock() {
   return (
     <div className="panel">
-      <StatusPanel title="Stock not found">
+      <EmptyState title="Stock not found">
         <Link className="button" to="/">
           Browse market
         </Link>
-      </StatusPanel>
+      </EmptyState>
     </div>
   );
 }
@@ -40,40 +47,33 @@ function StockProfile({ symbol }: { symbol: string }) {
   if (!query.data) {
     if (query.error instanceof MarketApiError && query.error.status === 404)
       return <MissingStock />;
-    return (
+    return query.isError ? (
       <div className="panel">
-        {query.isError ? (
-          <StatusPanel title="Stock details couldn't load" kind="error">
-            <button
-              className="button"
-              type="button"
-              onClick={() => void query.refetch()}
-            >
-              Try again
-            </button>
-          </StatusPanel>
-        ) : (
-          <StatusPanel
-            title={
-              query.isPaused
-                ? "Waiting for a network connection…"
-                : "Loading stock details…"
-            }
-            kind="loading"
-          />
-        )}
+        <ErrorState
+          title="Stock details couldn't load"
+          onRetry={() => void query.refetch()}
+        />
       </div>
+    ) : (
+      <PageLoader
+        label={
+          query.isPaused
+            ? "Waiting for a network connection…"
+            : "Loading stock details…"
+        }
+      >
+        <StockDetailSkeleton />
+      </PageLoader>
     );
   }
 
   return (
     <>
-      <StockHeading response={query.data} />
-      {query.isError && (
-        <p className="inline-message" role="status">
-          Showing the last available quote.
-        </p>
-      )}
+      <StockHeading response={query.data} refreshing={query.isRefetching} />
+      <QueryFeedback
+        query={query}
+        failure="Stock refresh failed. Showing the last available details."
+      />
       <div className="detail-layout">
         <HistoryPanel
           symbol={symbol}
@@ -97,15 +97,24 @@ function useDisplayedQuote({ data, streamId }: StockResponse) {
   );
 }
 
-function StockHeading({ response }: { response: StockResponse }) {
+function StockHeading({
+  response,
+  refreshing,
+}: {
+  response: StockResponse;
+  refreshing: boolean;
+}) {
   const { stock } = response.data;
   const quote = useDisplayedQuote(response);
   return (
     <div className="page-heading stock-heading">
       <div>
-        <p className="small-label">
-          {stock.exchange} / {stock.symbol}
-        </p>
+        <div className="heading-feedback">
+          <p className="small-label">
+            {stock.exchange} / {stock.symbol}
+          </p>
+          {refreshing && <RefreshingIndicator>Refreshing…</RefreshingIndicator>}
+        </div>
         <h1>{stock.name}</h1>
         {quote ? (
           <>

@@ -32,6 +32,14 @@ Quote selectors enforce the [protocol's stream and sequence rules](protocol.md) 
 
 The chart projects contiguous same-bucket updates above the REST watermark. It holds the authoritative series through missing data and requests history at a sequence gap, reconnect snapshot, or candle rollover. The adapter updates the latest point with `series.update` and preserves the visible window during ticks. Larger or revised history datasets are reapplied when the REST reconciliation completes.
 
+## Loading and recovery
+
+The HTML shell shows startup progress before React mounts and offers a reload if the entry script fails. React Suspense handles the lazy stock detail and portfolio routes inside the mounted dashboard. A route error boundary keeps navigation available and offers a reload if a route bundle fails. Feature-specific skeletons use the same panel, control, and table geometry as the loaded views. Decorative placeholders stay out of the accessibility tree, and status messages announce progress. Reduced-motion preferences suppress feedback animation.
+
+TanStack Query supplies the pending, fetching, paused, and error flags. A section uses a skeleton while waiting for its initial data. A chart also uses its skeleton when the available history belongs to a different dataset. A background refresh keeps compatible data visible with a compact indicator. If the request fails, retry is available alongside the last compatible result or in the section's error state. Valid empty responses have their own messaging. Stock chart identity includes the symbol, range, and stream. Portfolio chart identity also tracks the relevant symbols so the displayed series follows the selected range and holdings.
+
+The portfolio ledger is read locally. Its transaction history can render while quotes and histories are pending. Adding or editing a trade uses a local mutation that can run offline. The editor locks submission until the ledger accepts or rejects it, and a failed save preserves the input for correction. The app-owned socket retains the last validated prices through disconnects, and the masthead labels their possible staleness until the feed catches up.
+
 ## Application layout
 
 - Web composition and routes in `src/app` and `src/pages`. Market, stock detail, and watchlist UI in `src/features`. Shared networking stays in `src/services`, with colocated shared stores and reusable UI where needed.

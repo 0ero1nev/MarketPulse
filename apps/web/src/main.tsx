@@ -5,7 +5,6 @@ import { BrowserRouter } from "react-router";
 import { App } from "./app/app";
 import { MarketConnection } from "./app/market-connection";
 import { createQueryClient } from "./app/query-client";
-import "./styles.css";
 
 const root = document.getElementById("root");
 if (!root) throw new Error("Missing application root");

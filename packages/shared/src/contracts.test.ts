@@ -66,6 +66,7 @@ describe("market contracts", () => {
     };
     const accepts = (candles: unknown[]) =>
       historyResponseSchema.safeParse({ ...history, candles }).success;
+    expect(accepts([])).toBe(true);
     expect(accepts([candle, { ...candle, time: 120 }])).toBe(true);
     expect(accepts([candle, candle])).toBe(false);
     expect(accepts([{ ...candle, time: 61 }])).toBe(false);

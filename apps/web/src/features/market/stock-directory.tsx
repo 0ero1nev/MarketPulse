@@ -3,7 +3,7 @@ import { useMemo, useRef, useState, type ReactNode } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { selectQuote, useMarketStore } from "../../stores/market-store";
 import { SelectControl } from "../../components/select-control";
-import { StatusPanel } from "../../components/status-panel";
+import { EmptyState } from "../../components/feedback";
 import { relativeChange } from "../../utils/market-format";
 import { StockTable, type SortColumn, type SortDirection } from "./stock-table";
 
@@ -139,7 +139,7 @@ export function StockDirectory({
           {...(onRemove ? { onRemove } : {})}
         />
       ) : (
-        <StatusPanel
+        <EmptyState
           title={
             term ? "No stocks match your search" : "No stocks are available"
           }
@@ -156,7 +156,7 @@ export function StockDirectory({
               Clear search
             </button>
           )}
-        </StatusPanel>
+        </EmptyState>
       )}
       <p className="directory-count small-label" role="status">
         {ordered.length} {ordered.length === 1 ? "stock" : "stocks"} shown

@@ -9,7 +9,7 @@ declare global {
 test("streams prices through one real socket and recovers from a disconnect", async ({
   page,
   context,
-}) => {
+}, info) => {
   await page.addInitScript(() => {
     const Native = window.WebSocket;
     window.marketTestSockets = [];
@@ -40,7 +40,15 @@ test("streams prices through one real socket and recovers from a disconnect", as
   await context.setOffline(true);
   await page.evaluate(() => window.marketTestSockets[0]?.close());
   await expect(feed).toContainText("Reconnecting");
-  await expect(rowPrice).toContainText("$");
+  await expect(feed.getByText("Prices may be stale")).toBeVisible();
+  const stalePrice = await displayedPrice();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await page.screenshot({ path: info.outputPath("market-reconnecting.png") });
+  expect(await displayedPrice()).toBe(stalePrice);
   await context.setOffline(false);
   await expect(feed).toHaveText("Live");
   const reconnectedPrice = await displayedPrice();

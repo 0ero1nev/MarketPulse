@@ -2,7 +2,7 @@ import type { StockWithQuote } from "@marketpulse/shared";
 import { useState } from "react";
 import { SelectControl } from "../../../components/select-control";
 import { Link } from "react-router";
-import { StatusPanel } from "../../../components/status-panel";
+import { EmptyState } from "../../../components/feedback";
 import {
   averageLabel,
   money,
@@ -105,7 +105,7 @@ export function PortfolioHoldings({
           <ul className="portfolio-allocation">
             {holdings.map(({ symbol, marketValue }) => (
               <li key={symbol}>
-                <label>
+                <label className="allocation-row">
                   <span>{symbol}</span>
                   <progress
                     value={Number(percentageUnits(marketValue ?? 0n, total))}
@@ -119,7 +119,7 @@ export function PortfolioHoldings({
             ))}
           </ul>
         ) : (
-          <StatusPanel
+          <EmptyState
             title={
               holdings.length
                 ? "Allocation is waiting for prices"
@@ -238,9 +238,9 @@ export function PortfolioHoldings({
             </table>
           </div>
         ) : (
-          <StatusPanel title="No open positions">
+          <EmptyState title="No open positions">
             <p>Record a purchase to start tracking a holding.</p>
-          </StatusPanel>
+          </EmptyState>
         )}
       </section>
     </>

@@ -84,7 +84,7 @@ export const historyResponseSchema = z
     symbol: symbolSchema,
     range: rangeSchema,
     throughSequence: unsignedInteger,
-    candles: z.array(candleSchema).min(1),
+    candles: z.array(candleSchema),
   })
   .refine(
     ({ candles, range }) =>

@@ -1,5 +1,7 @@
 import type { StockWithQuote } from "@marketpulse/shared";
-import { useState, type SubmitEvent } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { useRef, useState, type SubmitEvent } from "react";
+import { LoadingButton } from "../../../components/feedback";
 import { SelectControl } from "../../../components/select-control";
 import { type Transaction } from "../domain/ledger";
 import { usePortfolio } from "../stores/portfolio-store";
@@ -23,15 +25,13 @@ export function TransactionForm({
   const [initialTime] = useState(() =>
     localInput(transaction?.executedAt ?? Date.now()),
   );
-  const [error, setError] = useState("");
-
-  function submit(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const values = new FormData(event.currentTarget);
-    const symbol = String(values.get("symbol"));
-    const side = values.get("side");
-    const time = String(values.get("executedAt"));
-    try {
+  const submitting = useRef(false);
+  const mutation = useMutation({
+    networkMode: "always",
+    mutationFn: async (values: FormData) => {
+      const symbol = String(values.get("symbol"));
+      const side = values.get("side");
+      const time = String(values.get("executedAt"));
       if (!stocks.some(({ stock }) => stock.symbol === symbol))
         throw new Error("Choose a stock from the simulated market.");
       if (side !== "BUY" && side !== "SELL")
@@ -41,7 +41,7 @@ export function TransactionForm({
         new Date(time).getTime() === new Date(initialTime).getTime()
           ? transaction.executedAt
           : new Date(time).getTime();
-      save(
+      return save(
         {
           symbol,
           side,
@@ -51,13 +51,19 @@ export function TransactionForm({
         },
         transaction?.id,
       );
-      onDone();
-    } catch (failure) {
-      setError(
-        failure instanceof Error
-          ? failure.message
-          : "Transaction could not be saved.",
-      );
+    },
+    onSuccess: onDone,
+  });
+
+  async function submit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (submitting.current) return;
+    submitting.current = true;
+    try {
+      await mutation.mutateAsync(new FormData(event.currentTarget));
+    } catch {
+      // Keep the editor open so the mutation error can be corrected and retried.
+      submitting.current = false;
     }
   }
 
@@ -74,7 +80,7 @@ export function TransactionForm({
         Enter a recorded trade. Quantity and execution price accept up to six
         decimal places.
       </p>
-      <div className="portfolio-fields">
+      <fieldset className="portfolio-fields" disabled={mutation.isPending}>
         <label className="field">
           <span>Stock</span>
           <SelectControl
@@ -129,17 +135,32 @@ export function TransactionForm({
             defaultValue={initialTime}
           />
         </label>
-      </div>
-      {error && (
+      </fieldset>
+      {mutation.isError && (
         <p className="inline-message" role="alert">
-          {error}
+          {mutation.error.message}
         </p>
       )}
       <div className="portfolio-actions">
-        <button type="submit" className="button button-primary">
+        {mutation.isPending && (
+          <span className="sr-only" role="status">
+            Saving transaction…
+          </span>
+        )}
+        <LoadingButton
+          type="submit"
+          className="button button-primary"
+          pending={mutation.isPending}
+          pendingLabel="Saving transaction…"
+        >
           Save transaction
-        </button>
-        <button type="button" className="button" onClick={onDone}>
+        </LoadingButton>
+        <button
+          type="button"
+          className="button"
+          onClick={onDone}
+          disabled={mutation.isPending}
+        >
           Cancel
         </button>
       </div>

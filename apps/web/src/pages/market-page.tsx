@@ -1,5 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
-import { StatusPanel } from "../components/status-panel";
+import {
+  ErrorState,
+  LoadingButton,
+  PageLoader,
+  Skeleton,
+} from "../components/feedback";
+import { QueryFeedback } from "../components/query-feedback";
+import {
+  MarketBreadthSkeleton,
+  StockListSkeleton,
+} from "../features/market/directory-skeleton";
 import { MarketBreadth } from "../features/market/market-breadth";
 import { StockDirectory } from "../features/market/stock-directory";
 import { stocksQuery } from "../services/api/market";
@@ -20,6 +30,8 @@ export function MarketPage() {
     0,
   );
 
+  const loading = !stocks && query.isPending;
+
   return (
     <>
       <div className="page-heading market-heading">
@@ -34,53 +46,60 @@ export function MarketPage() {
                 {timeLabel(snapshotTime)} UTC
               </time>
             </p>
+          ) : loading ? (
+            <p aria-hidden="true">
+              <Skeleton width="10rem" />
+            </p>
           ) : null}
         </div>
         {stocks?.length && restStream ? (
           <MarketBreadth stocks={stocks} streamId={restStream} />
+        ) : loading ? (
+          <div aria-hidden="true">
+            <MarketBreadthSkeleton />
+          </div>
         ) : null}
       </div>
       {stocks && restStream ? (
         <>
-          {query.isError && (
-            <p className="inline-message" role="status">
-              Refresh failed. Showing the last available snapshot.
-            </p>
-          )}
+          <QueryFeedback
+            query={query}
+            failure="Market refresh failed. Showing the last available snapshot."
+          />
           <StockDirectory stocks={stocks} streamId={restStream}>
-            <button
-              className="button"
-              type="button"
-              disabled={query.isFetching}
-              onClick={() => void query.refetch()}
+            {query.isRefetching && (
+              <span className="sr-only" role="status">
+                Refreshing market data…
+              </span>
+            )}
+            <LoadingButton
+              className="button directory-refresh"
+              pending={query.isRefetching}
+              pendingLabel="Refreshing…"
+              disabled={query.isPaused}
+              onClick={() => void query.refetch({ cancelRefetch: false })}
             >
-              {query.isFetching ? "Refreshing…" : "Refresh data"}
-            </button>
+              Refresh data
+            </LoadingButton>
           </StockDirectory>
         </>
-      ) : (
+      ) : query.isError ? (
         <div className="panel">
-          {query.isError ? (
-            <StatusPanel title="Market data couldn't load" kind="error">
-              <button
-                className="button"
-                type="button"
-                onClick={() => void query.refetch()}
-              >
-                Try again
-              </button>
-            </StatusPanel>
-          ) : (
-            <StatusPanel
-              title={
-                query.isPaused
-                  ? "Waiting for a network connection…"
-                  : "Loading market data…"
-              }
-              kind="loading"
-            />
-          )}
+          <ErrorState
+            title="Market data couldn't load"
+            onRetry={() => void query.refetch()}
+          />
         </div>
+      ) : (
+        <PageLoader
+          label={
+            query.isPaused
+              ? "Waiting for a network connection…"
+              : "Loading market data…"
+          }
+        >
+          <StockListSkeleton />
+        </PageLoader>
       )}
     </>
   );
