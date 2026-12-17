@@ -31,7 +31,8 @@ export function FeedStatus() {
           else marketSocket.stop("paused");
         }}
       >
-        {status === "paused" ? "Resume live" : "Pause live"}
+        {status === "paused" ? "Resume" : "Pause"}
+        <span className="feed-live-word"> live</span>
       </button>
     </div>
   );

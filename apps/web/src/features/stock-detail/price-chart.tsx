@@ -1,4 +1,4 @@
-import type { Candle, Range } from "@marketpulse/shared";
+import type { Range } from "@marketpulse/shared";
 import {
   useCallback,
   useState,
@@ -6,29 +6,35 @@ import {
   type ReactNode,
 } from "react";
 import { dateLabel, price } from "../../utils/market-format";
-import { isIntraday, usePriceChart } from "./use-price-chart";
+import { isIntraday, usePriceChart, type ClosePoint } from "./use-price-chart";
 
-export function PriceChart({
+export function PriceChart<Point extends ClosePoint>({
   symbol,
   candles,
   tail,
   streamId,
   range,
   children,
+  readout,
+  help = "Hover or use ← and → to inspect closing prices.",
+  title,
 }: {
   symbol: string;
-  candles: Candle[] | undefined;
-  tail: Candle | undefined;
+  candles: Point[] | undefined;
+  tail?: Point | undefined;
   streamId: string | undefined;
   range: Range;
   children?: ReactNode;
+  readout?: (point: Point) => string;
+  help?: string;
+  title?: string;
 }) {
   const [inspection, setInspection] = useState<{
-    candles: Candle[];
+    candles: Point[];
     time: number;
   }>();
   const [announcement, setAnnouncement] = useState<{
-    candles: Candle[];
+    candles: Point[];
     text: string;
   }>();
   const inspect = useCallback((point: typeof inspection) => {
@@ -84,7 +90,7 @@ export function PriceChart({
       showPoint(candle);
       setAnnouncement({
         candles,
-        text: `${price(candle.closeCents)} on ${dateLabel(candle.time * 1_000, isIntraday(range))} UTC`,
+        text: `${price(candle.closeCents)} on ${dateLabel(candle.time * 1_000, isIntraday(range))} UTC${readout ? `. ${readout(candle)}` : ""}`,
       });
     }
   }
@@ -92,7 +98,7 @@ export function PriceChart({
   return (
     <figure
       className="chart"
-      aria-label={`${symbol} price chart`}
+      aria-label={title ?? `${symbol} price chart`}
       aria-describedby={current ? "chart-help chart-reading" : undefined}
       tabIndex={current ? 0 : undefined}
       onKeyDown={inspectKey}
@@ -107,6 +113,7 @@ export function PriceChart({
               </time>{" "}
               UTC
             </span>
+            {readout && <span>{readout(current)}</span>}
           </p>
         )}
       </figcaption>
@@ -119,7 +126,7 @@ export function PriceChart({
       </div>
       {current && (
         <div className="chart-footer">
-          <p id="chart-help">Hover or use ← and → to inspect closing prices.</p>
+          <p id="chart-help">{help}</p>
           <p>
             Charts by{" "}
             <a

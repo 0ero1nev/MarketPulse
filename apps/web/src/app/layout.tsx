@@ -34,6 +34,7 @@ export function Layout() {
               Market
             </NavLink>
             <NavLink to="/watchlist">Watchlist</NavLink>
+            <NavLink to="/portfolio">Portfolio</NavLink>
           </nav>
           <FeedStatus />
         </div>

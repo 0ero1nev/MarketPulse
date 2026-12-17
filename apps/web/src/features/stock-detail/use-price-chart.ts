@@ -12,20 +12,22 @@ import {
 import { useEffect, useRef } from "react";
 import { dateLabel, usd } from "../../utils/market-format";
 
-interface Inspection {
-  candles: Candle[];
+export type ClosePoint = Pick<Candle, "time" | "closeCents">;
+
+interface Inspection<Point> {
+  candles: Point[];
   time: number;
 }
 
 export const isIntraday = (range: Range) =>
   rangeSettings[range].bucketSeconds < 86_400;
 
-export function usePriceChart(
-  candles: Candle[] | undefined,
-  tail: Candle | undefined,
+export function usePriceChart<Point extends ClosePoint>(
+  candles: Point[] | undefined,
+  tail: ClosePoint | undefined,
   range: Range,
   datasetKey: string,
-  onInspect: (point: Inspection | undefined) => void,
+  onInspect: (point: Inspection<Point> | undefined) => void,
 ) {
   const host = useRef<HTMLDivElement>(null);
   const chartState = useRef<{
@@ -33,7 +35,7 @@ export function usePriceChart(
     series: ISeriesApi<"Line">;
   } | null>(null);
   const plottedClose = useRef<number | undefined>(undefined);
-  const plotted = useRef<{ candles: Candle[]; key: string } | undefined>(
+  const plotted = useRef<{ candles: Point[]; key: string } | undefined>(
     undefined,
   );
 
@@ -135,7 +137,7 @@ export function usePriceChart(
     }
   }, [candles, datasetKey, lastTime, baseClose, projectedClose]);
 
-  function showPoint(candle: Candle) {
+  function showPoint(candle: ClosePoint) {
     const handle = chartState.current;
     if (handle)
       handle.chart.setCrosshairPosition(

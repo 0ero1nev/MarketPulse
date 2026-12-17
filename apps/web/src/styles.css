@@ -47,11 +47,11 @@ button:disabled {
   z-index: 1;
   padding: 0.75rem;
   background: var(--color-surface);
-  transform: translateY(-200%);
+  clip-path: inset(50%);
 }
 
 .skip-link:focus {
-  transform: none;
+  clip-path: none;
 }
 
 .masthead {
@@ -805,5 +805,170 @@ button:disabled {
 
   .tick-price[data-movement] .tick-direction {
     opacity: 1;
+  }
+}
+
+.portfolio-stack {
+  display: grid;
+  gap: 1.4rem;
+}
+
+.portfolio-stack .muted {
+  color: var(--color-muted);
+}
+
+.portfolio-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 0.75rem;
+}
+
+.portfolio-metrics .panel {
+  padding: 0.65rem 0.8rem;
+}
+
+.portfolio-metrics dt {
+  color: var(--color-muted);
+  font-size: 0.8rem;
+}
+
+.portfolio-metrics dd {
+  margin-top: 0.35rem;
+  overflow-wrap: anywhere;
+}
+
+.portfolio-panel-body,
+.portfolio-allocation {
+  padding: 0.85rem 1rem;
+}
+
+.portfolio-editor {
+  border-bottom: 1px solid var(--color-divider);
+}
+
+.portfolio-form-heading {
+  font-weight: 800;
+}
+
+.portfolio-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 0.65rem;
+  margin-block: 0.75rem;
+}
+
+.portfolio-fields input,
+.portfolio-fields select {
+  width: 100%;
+}
+
+.portfolio-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.portfolio-editor .portfolio-actions {
+  margin-top: 0.75rem;
+}
+
+.portfolio-table-scroll {
+  overflow-x: auto;
+  border-radius: 0 0 var(--radius-control) var(--radius-control);
+}
+
+.portfolio-table {
+  width: 100%;
+  font-size: 0.85rem;
+}
+
+.portfolio-table :is(th, td) {
+  text-align: start;
+  padding: 0.45rem 0.7rem;
+  white-space: nowrap;
+}
+
+.portfolio-table td {
+  font-variant-numeric: tabular-nums;
+}
+
+.portfolio-table tbody tr {
+  border-top: 1px solid var(--color-divider);
+}
+
+.portfolio-stock-link {
+  display: grid;
+  align-content: center;
+  min-height: 2.75rem;
+  color: var(--color-accent);
+}
+
+.portfolio-stock-link:hover {
+  text-decoration: underline;
+}
+
+.portfolio-allocation label {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 4.2rem minmax(0, 1fr) 5rem;
+  gap: 0.5rem;
+  min-height: 2.2rem;
+}
+
+.portfolio-allocation progress {
+  appearance: none;
+  width: 100%;
+  height: 0.75rem;
+  overflow: hidden;
+  border: 1px solid var(--color-ink);
+  border-radius: var(--radius-control);
+  background: var(--color-accent-soft);
+  accent-color: var(--color-accent);
+}
+
+.portfolio-allocation progress::-webkit-progress-bar {
+  background: var(--color-accent-soft);
+}
+
+.portfolio-allocation progress::-webkit-progress-value {
+  background: var(--color-accent);
+}
+
+.portfolio-allocation progress::-moz-progress-bar {
+  background: var(--color-accent);
+}
+
+.portfolio-allocation .numeric {
+  text-align: end;
+}
+
+@media (max-width: 42rem) {
+  .main-nav {
+    grid-column: 1 / -1;
+    justify-self: start;
+    gap: 0.25rem;
+  }
+
+  .main-nav a {
+    padding-inline: 0.42rem;
+    font-size: 0.86rem;
+  }
+
+  .portfolio-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .portfolio-sort select {
+    max-width: 10rem;
+  }
+}
+
+@media (max-width: 22rem) {
+  .feed-live-word {
+    display: none;
+  }
+
+  .main-nav a {
+    padding-inline: 0.3rem;
   }
 }

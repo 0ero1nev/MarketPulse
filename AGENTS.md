@@ -32,3 +32,9 @@ Read the relevant file before working in its area. Use multiple skills when a ch
 ## Milestone workflow and definition of done
 
 Inspect existing code and instructions. Explain the milestone plan and identify risks before implementation. Add meaningful tests for changed behavior, including boundary and recovery cases where they apply. Run `pnpm check`, `pnpm test:e2e`, and any milestone-specific verification. Review the diff, update docs, and report commands actually run, failures, limitations, and the next milestone plan. Done means approved acceptance criteria are met or outstanding blockers are explicitly reported.
+
+## Portfolio invariants
+
+- Keep portfolio accounting in the framework-independent feature domain. Parse user quantities and prices to fixed-point units before arithmetic. Keep the rounding policy and tests in sync with the [portfolio ADR](docs/decisions/0004-local-portfolio-ledger.md).
+- Validate the full candidate ledger before persisting an add, edit, or deletion. Keep holdings and valuations derived and register quote interest through the existing socket client.
+- Build historical values from positions at each bucket close. Disclose missing marks and distinguish trade amounts from investment performance.

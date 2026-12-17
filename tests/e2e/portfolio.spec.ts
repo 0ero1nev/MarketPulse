@@ -1,0 +1,197 @@
+import { expect, test, type Page, type WebSocketRoute } from "@playwright/test";
+
+async function addBuy(page: Page, quantity: string, price: string) {
+  await page.getByRole("button", { name: "Add transaction" }).click();
+  const form = page.getByRole("form", { name: "Add transaction" });
+  await form
+    .getByRole("combobox", { name: "Stock", exact: true })
+    .selectOption("AAPL");
+  await form.getByLabel("Quantity").fill(quantity);
+  await form.getByLabel("Execution price (USD)").fill(price);
+  const earlier = await page.evaluate(() => {
+    const date = new Date(Date.now() - 48 * 60 * 60 * 1000);
+    return new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
+      .toISOString()
+      .slice(0, 16);
+  });
+  await form.getByLabel("Execution time (local)").fill(earlier);
+  await form.getByRole("button", { name: "Save transaction" }).click();
+}
+
+test("records, edits, persists, and deletes a position and opens the stock detail", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Portfolio", exact: true }).click();
+  await expect(page.getByText("No transactions yet")).toBeVisible();
+  await addBuy(page, "2.5", "100");
+
+  const holdings = page.getByRole("table", {
+    name: "Current stock holdings in US dollars",
+  });
+  const summary = page.getByRole("region", { name: "Portfolio summary" });
+  await expect(
+    holdings.getByRole("cell", { name: "2.5", exact: true }),
+  ).toBeVisible();
+  await expect(summary.getByText("$250.00", { exact: true })).toBeVisible();
+  const chart = page.getByRole("figure", {
+    name: "Historical portfolio market value chart",
+  });
+  await expect(chart.locator("#chart-reading")).toContainText("Net trades");
+  const history = page.waitForResponse(
+    (response) => response.ok() && response.url().endsWith("history?range=1W"),
+  );
+  await page
+    .getByRole("group", { name: "Portfolio history range" })
+    .getByRole("button", { name: "1W" })
+    .click();
+  await history;
+  await expect(chart.locator("#chart-reading")).toContainText("Net trades");
+
+  await page.getByRole("button", { name: "Edit AAPL buy" }).click();
+  const edit = page.getByRole("form", { name: "Edit transaction" });
+  await edit.getByLabel("Quantity").fill("3");
+  await edit.getByRole("button", { name: "Save transaction" }).click();
+  await expect(summary.getByText("$300.00", { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(
+    holdings.getByRole("cell", { name: "3", exact: true }),
+  ).toBeVisible();
+  await holdings.getByRole("link", { name: /AAPL/ }).click();
+  await expect(page).toHaveURL(/\/stocks\/AAPL$/);
+  await page.getByRole("link", { name: "Portfolio", exact: true }).click();
+  await page.getByRole("button", { name: "Delete AAPL buy" }).click();
+  await page.getByRole("button", { name: "Confirm deletion" }).click();
+  await expect(page.getByText("No open positions")).toBeVisible();
+  await expect(page.getByText("No transactions yet")).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 760 });
+  const pause = page.getByRole("button", { name: "Pause live updates" });
+  await pause.click();
+  const nav = await page
+    .getByRole("navigation", { name: "Primary" })
+    .boundingBox();
+  const resume = await page
+    .getByRole("button", { name: "Resume live updates" })
+    .boundingBox();
+  if (!nav || !resume)
+    throw new Error("Expected the mobile header controls to be visible");
+  expect(nav.x + nav.width).toBeLessThanOrEqual(resume.x);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+});
+
+test("updates holdings and overview on an existing socket price batch", async ({
+  page,
+}) => {
+  const streamId = "94040cef-e9d1-4ff8-b6e6-ec7431045cf8";
+  const asOfMs = Date.now();
+  const initial = {
+    symbol: "AAPL",
+    priceCents: 12000,
+    previousCloseCents: 11000,
+    sequence: 1,
+    asOfMs,
+  };
+  const simulated = true;
+  await page.route("**/api/stocks", (route) =>
+    route.fulfill({
+      json: {
+        streamId,
+        simulated,
+        stocks: [
+          {
+            stock: {
+              symbol: "AAPL",
+              name: "Apple",
+              currency: "USD",
+              exchange: "NASDAQ",
+              sector: "Technology",
+            },
+            quote: initial,
+          },
+        ],
+      },
+    }),
+  );
+  await page.route("**/api/stocks/AAPL/history?range=*", (route) =>
+    route.fulfill({
+      json: {
+        streamId,
+        simulated,
+        symbol: "AAPL",
+        range: "1D",
+        throughSequence: 1,
+        candles: [
+          {
+            time: Math.floor(asOfMs / 60_000) * 60,
+            openCents: 12000,
+            highCents: 12000,
+            lowCents: 12000,
+            closeCents: 12000,
+            volume: 1,
+          },
+        ],
+      },
+    }),
+  );
+  let socket: WebSocketRoute | undefined;
+  let connections = 0;
+  let subscribes = 0;
+  await page.routeWebSocket("**/ws", (connection) => {
+    socket = connection;
+    connections++;
+    connection.onMessage((data) => {
+      const message = JSON.parse(String(data));
+      if (message.type === "ping")
+        connection.send(
+          JSON.stringify({ v: 1, type: "pong", nonce: message.nonce }),
+        );
+      if (message.type === "subscribe") {
+        subscribes++;
+        connection.send(
+          JSON.stringify({
+            v: 1,
+            type: "snapshot",
+            streamId,
+            simulated,
+            quotes: [initial],
+          }),
+        );
+      }
+    });
+  });
+
+  await page.goto("/");
+  await expect(
+    page.getByText("Live connection", { exact: true }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Portfolio", exact: true }).click();
+  await addBuy(page, "2", "100");
+  const summary = page.getByRole("region", { name: "Portfolio summary" });
+  const holdings = page.getByRole("table", {
+    name: "Current stock holdings in US dollars",
+  });
+  await expect(summary.getByText("$240.00", { exact: true })).toBeVisible();
+  await expect.poll(() => subscribes).toBeGreaterThanOrEqual(2);
+  expect(connections).toBe(1);
+  if (!socket) throw new Error("Expected the centralized market socket");
+  socket.send(
+    JSON.stringify({
+      v: 1,
+      type: "price_update",
+      streamId,
+      simulated,
+      quotes: [
+        { ...initial, sequence: 2, priceCents: 12500, asOfMs: asOfMs + 2000 },
+      ],
+    }),
+  );
+  await expect(summary.getByText("$250.00", { exact: true })).toBeVisible();
+  await expect(summary.getByText("+$50.00", { exact: true })).toBeVisible();
+  await expect(
+    holdings.getByRole("cell", { name: "$125.00", exact: true }),
+  ).toBeVisible();
+});

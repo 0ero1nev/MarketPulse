@@ -5,6 +5,7 @@ import { MarketPage } from "../pages/market-page";
 import { WatchlistPage } from "../pages/watchlist-page";
 import { Layout } from "./layout";
 
+const PortfolioPage = lazy(() => import("../pages/portfolio-page"));
 const StockDetailPage = lazy(() => import("../pages/stock-detail-page"));
 
 export function App() {
@@ -13,6 +14,18 @@ export function App() {
       <Route element={<Layout />}>
         <Route index element={<MarketPage />} />
         <Route path="watchlist" element={<WatchlistPage />} />
+        <Route
+          path="portfolio"
+          element={
+            <Suspense
+              fallback={
+                <StatusPanel title="Opening portfolio…" kind="loading" />
+              }
+            >
+              <PortfolioPage />
+            </Suspense>
+          }
+        />
         <Route
           path="stocks/:symbol"
           element={

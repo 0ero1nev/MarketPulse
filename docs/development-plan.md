@@ -27,3 +27,10 @@ Each milestone ends with review, documentation, verification, and a separate app
 - M3 covers client heartbeat and reconnect timing, subscription restoration, REST and socket ordering, per-row render isolation, and chart reconciliation. Playwright exercises live quotes and a real reconnect on desktop and mobile.
 - M4 adds checks for keyboard focus, chart touch targets, frozen sort order, pause and resume, and recovery of failed REST requests. See the [M4 review](m4-review.md).
 - M5 completed the [submission audit](submission-audit.md), exercised the production build on desktop and mobile Chrome, and recorded limitations in the README.
+
+## Portfolio extension after M5
+
+1. Add a framework-independent fixed-point ledger, chronological validation, and local persistence.
+2. Derive current metrics from existing market snapshots and socket subscriptions. Replay historical ownership against cached OHLCV closes.
+3. Add the Portfolio route, responsive summary and tables, allocation, range controls, and transaction editing.
+4. Verify accounting, persistence, real backend navigation and history, and live valuation through a controlled WebSocket batch. Document the method and scope in the [portfolio ADR](decisions/0004-local-portfolio-ledger.md).

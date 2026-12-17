@@ -31,3 +31,7 @@ Market, stock detail, and watchlist share the theme. Each view starts with REST 
 - The exchange clock runs continuously in UTC for the simulation. The daily comparison price is the previous UTC day's simulated close.
 - ALL is a bounded two-year window. Exact retention and pacing can be revisited if a real provider is adopted.
 - Watchlists are browser-local. Accounts, trading, alerts, and cross-device sync are outside the project.
+
+## Portfolio extension
+
+Track long stock positions from an editable, browser-local record of past purchases and sales. The portfolio shows market value, basis, unrealized P&L and return, realized P&L, daily UTC P&L, allocation, and sortable holdings linked to stock detail. Reuse the shared simulated live quote feed. Validate every edit against the full ledger so subsequent sales remain possible. Show completed historical market values for the six chart ranges with a separate net-trades readout. See the [portfolio accounting decision](decisions/0004-local-portfolio-ledger.md) for the calculation rules and limits.

@@ -37,3 +37,7 @@ The chart projects contiguous same-bucket updates above the REST watermark. It h
 - Web composition and routes in `src/app` and `src/pages`. Market, stock detail, and watchlist UI in `src/features`. Shared networking stays in `src/services`, with colocated shared stores and reusable UI where needed.
 - Server composition is in `src/app.ts`. REST routes, socket transport, and provider implementation are in `src/routes`, `src/websocket`, and `src/providers`. Add a service module when a transport-independent use case needs one.
 - Shared starts with one exported contract module. Split REST, socket, and domain schemas when size or ownership justifies separate modules.
+
+## Portfolio
+
+The lazy `/portfolio` route composes transaction entry, responsive holdings and allocation, and the historical market-value view. The feature's `domain` modules own chronological validation, accounting, marks, and historical replay. The portfolio store persists transactions. The market store still owns the live stream, and TanStack Query continues to own REST data and history. The valuation component subscribes only to effective quotes for its relevant symbols. Quote batches can refresh totals and positions without re-rendering the transaction editor or replaying the history chart. The historical chart reuses the Lightweight Charts adapter and inspects completed buckets. [Portfolio ADR](decisions/0004-local-portfolio-ledger.md)
