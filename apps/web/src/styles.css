@@ -578,12 +578,12 @@ button:disabled {
 }
 
 .market-table-scroll {
-  --stock-row-height: 56px;
+  --table-row-height: 56px;
   --stock-header-height: 36px;
   --stock-visible-rows: 8;
   position: relative;
   max-height: calc(
-    var(--stock-visible-rows) * var(--stock-row-height) +
+    var(--stock-visible-rows) * var(--table-row-height) +
       var(--stock-header-height)
   );
   overflow: auto;
@@ -635,19 +635,19 @@ button:disabled {
   text-align: center;
 }
 
-.market-table-windowed tbody tr:not(.stock-table-spacer) {
-  height: var(--stock-row-height);
+.market-table-windowed tbody tr:not(.table-row-spacer) {
+  height: var(--table-row-height);
 }
 
-.market-table tbody tr:not(.stock-table-spacer) > :is(th, td) {
+.market-table tbody tr:not(.table-row-spacer) > :is(th, td) {
   border-top: 1px solid var(--color-divider);
 }
 
-.market-table .stock-table-spacer td {
+.market-table .table-row-spacer td {
   padding: 0;
 }
 
-.market-table tbody tr:not(.stock-table-spacer):is(:hover, :focus-within) {
+.market-table tbody tr:not(.table-row-spacer):is(:hover, :focus-within) {
   background: var(--color-accent-soft);
 }
 
@@ -959,7 +959,7 @@ button:disabled {
     --stock-visible-rows: 5;
   }
   .market-table-scroll:has(.trade-links) {
-    --stock-row-height: 104px;
+    --table-row-height: 104px;
   }
   .stock-render-count {
     padding-inline: 0.65rem;
@@ -995,7 +995,7 @@ button:disabled {
 
 @media (max-width: 22rem) {
   .market-table-windowed:has(.trade-links) {
-    --stock-row-height: 156px;
+    --table-row-height: 156px;
     --stock-visible-rows: 3;
   }
 
@@ -1245,6 +1245,75 @@ button:disabled {
 .holdings-table .trade-link {
   min-width: 3.25rem;
 }
+.transaction-table-windowed {
+  --table-row-height: 64px;
+  --transaction-header-height: 40px;
+  overflow: auto;
+  overflow-anchor: none;
+  max-height: min(
+    calc(8 * var(--table-row-height) + var(--transaction-header-height)),
+    70vh
+  );
+  scroll-padding-block-start: var(--transaction-header-height);
+}
+
+.transaction-table-windowed:focus-visible {
+  outline-offset: -3px;
+}
+
+.transaction-table-windowed .portfolio-table {
+  min-width: 57rem;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.transaction-table-windowed thead th {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  height: var(--transaction-header-height);
+  background: var(--color-background);
+}
+
+.transaction-table-windowed thead th:nth-child(1) {
+  width: 23.5%;
+}
+
+.transaction-table-windowed thead th:nth-child(2) {
+  width: 13%;
+}
+
+.transaction-table-windowed thead th:nth-child(3) {
+  width: 7.5%;
+}
+
+.transaction-table-windowed thead th:nth-child(4),
+.transaction-table-windowed thead th:nth-child(5) {
+  width: 17.5%;
+}
+
+.transaction-table-windowed th[scope="row"] {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.transaction-table-windowed tbody tr:not(.table-row-spacer) {
+  height: var(--table-row-height);
+}
+
+.transaction-table-windowed tbody tr:not(.table-row-spacer) > :is(th, td) {
+  border-top: 1px solid var(--color-divider);
+}
+
+.transaction-table-windowed .table-row-spacer td {
+  padding: 0;
+}
+
+.transaction-table-windowed .portfolio-actions {
+  flex-wrap: nowrap;
+}
+
 .portfolio-stock-link {
   display: grid;
   align-content: center;

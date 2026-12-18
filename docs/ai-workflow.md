@@ -230,3 +230,11 @@ Buy and Sell wrapped below company names at 320 px (P2). A dedicated Trade colum
 
 - `pnpm --filter @marketpulse/web typecheck` and targeted Prettier checks passed.
 - An isolated Playwright Chrome session checked the seeded holdings at 320, 375, 390, 430, 768, 1024, 1440 and 1920 px. Both controls fit side by side without page overflow. Keyboard and touch opened the dialogs at 320 and 1440 px, and Escape closed them. Delayed API responses exercised the loading transition. Additional financial columns still scroll horizontally on phones. No independent review took place.
+
+## Virtualized transaction history
+
+The user requested virtual scrolling for Portfolio's Transaction history. Codex reused the stock directory's row-window calculation and spacer rendering in a shared table component. Histories with more than eight entries use a bounded scroll area, a sticky header, and stable row indices. The latest transactions remain first, and focused row actions stay mounted during scrolling.
+
+- `VITE_LOADING_MODE=normal VITE_MIN_SPLASH_MS= pnpm check` passed formatting, lint, strict type checks, 60 Vitest tests, and production builds.
+- `VITE_LOADING_MODE=normal VITE_MIN_SPLASH_MS= PLAYWRIGHT_USE_SYSTEM_CHROME=1 pnpm test:e2e --workers=2 --output=test-results/transaction-window --reporter=line` passed 44 browser tests, with two demo-mode tests skipped. The history regression seeds 100 transactions, verifies bounded mounting and newest-first order, scrolls to the oldest row, checks sticky headers and focus retention, and deletes that transaction. Geometry checks span eight desktop and mobile viewport sizes from 320×568 to 1920×1080.
+- Codex inspected desktop and emulated 320 px mobile captures. The first desktop capture showed excessive space in the final column. Adjusting column proportions improved the distribution while keeping the mobile table horizontally scrollable. The focused rerun `VITE_LOADING_MODE=normal VITE_MIN_SPLASH_MS= PLAYWRIGHT_USE_SYSTEM_CHROME=1 pnpm test:e2e portfolio.spec.ts -g 'windows transaction history' --workers=2 --output=test-results/transaction-window-final --reporter=line` passed both profiles. Those captures are in the ignored test-results directory. Codex performed the code and visual review. Physical devices, native screen readers, and independent or human review were outside verification.

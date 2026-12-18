@@ -475,3 +475,96 @@ test("chooses share quantities and trades from stock-level buttons", async ({
     sellDialog.getByRole("button", { name: "Confirm sell" }),
   ).toBeEnabled();
 });
+
+test("windows transaction history and keeps older row actions reachable", async ({
+  page,
+}, info) => {
+  const total = 100;
+  await page.addInitScript((count) => {
+    const trades = Array.from({ length: count }, (_, index) => ({
+      id: `history-${index}`,
+      symbol: index === 0 ? "MSFT" : "AAPL",
+      side: "BUY",
+      quantity: String(index + 1),
+      price: "100",
+      executedAt: Date.UTC(2025, 0, 1, 0, index),
+      ...(index % 2 === 0 && index !== 0 ? { source: "opening" } : {}),
+    }));
+    localStorage.setItem("marketpulse.portfolio.v1", JSON.stringify(trades));
+  }, total);
+  await page.goto("/portfolio");
+
+  const scroller = page.getByRole("region", {
+    name: "Transactions table scroll area",
+  });
+  const table = scroller.getByRole("table");
+  const newest = table.getByRole("row").nth(1);
+  const oldest = table.getByRole("row").filter({ hasText: "MSFT" });
+  await expect(table).toHaveAttribute("aria-rowcount", String(total + 1));
+  await expect(newest).toHaveAttribute("aria-rowindex", "2");
+  await expect(oldest).toHaveCount(0);
+  expect(await table.getByRole("row").count()).toBeLessThan(20);
+
+  const sizes =
+    info.project.name === "mobile-chromium"
+      ? [
+          [320, 568],
+          [375, 812],
+          [390, 844],
+          [430, 932],
+        ]
+      : [
+          [768, 1024],
+          [1024, 768],
+          [1440, 900],
+          [1920, 1080],
+        ];
+  for (const [width = 320, height = 568] of sizes) {
+    await page.setViewportSize({ width, height });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+    expect(
+      await scroller.evaluate((el) => el.scrollHeight > el.clientHeight),
+    ).toBe(true);
+  }
+
+  const mobile = info.project.name === "mobile-chromium";
+  await page.setViewportSize(
+    mobile ? { width: 320, height: 568 } : { width: 1440, height: 900 },
+  );
+  await scroller.screenshot({
+    path: info.outputPath("transaction-history-top.png"),
+  });
+
+  const editNewest = newest.getByRole("button", { name: "Edit AAPL buy" });
+  await editNewest.focus();
+  await scroller.evaluate((el) => {
+    el.scrollTop = el.scrollHeight;
+    el.scrollLeft = el.scrollWidth;
+  });
+  await expect(oldest).toHaveAttribute("aria-rowindex", String(total + 1));
+  await expect(editNewest).toBeFocused();
+  expect(await table.getByRole("row").count()).toBeLessThan(20);
+  const header = table.getByRole("columnheader", { name: "Actions" });
+  await expect(header).toBeInViewport();
+  expect((await header.boundingBox())?.y).toBeCloseTo(
+    (await scroller.boundingBox())?.y ?? 0,
+    0,
+  );
+  const deleteOldest = oldest.getByRole("button", { name: "Delete MSFT buy" });
+  await expect(deleteOldest).toBeInViewport();
+  await scroller.screenshot({
+    path: info.outputPath("transaction-history-bottom.png"),
+  });
+
+  if (mobile) await deleteOldest.tap();
+  else await deleteOldest.press("Enter");
+  await expect(page.getByText("Delete the buy of 1 MSFT?")).toBeVisible();
+  await page.getByRole("button", { name: "Confirm deletion" }).click();
+  await expect(table).toHaveAttribute("aria-rowcount", String(total));
+  await expect(oldest).toHaveCount(0);
+  await expect(
+    page.getByRole("heading", { name: "Transaction history" }),
+  ).toBeFocused();
+});
