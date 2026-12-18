@@ -1,22 +1,18 @@
 # MarketPulse
 
-MarketPulse is a full-stack simulated stock dashboard. Browse, search, and sort live quotes for 72 stocks in a scrollable, virtualized directory, inspect six chart ranges, and save a browser-local watchlist. The responsive interface uses the cream, yellow, and cobalt theme adapted from Web3RPG. The browser starts with REST snapshots and follows a shared WebSocket feed. It preserves the last known prices while paused or reconnecting.
+MarketPulse is a simulated US equity dashboard and browser-local portfolio tracker. It runs without market data credentials, a database, or an account.
 
-## Simulated portfolio
+- **Market** shows breadth and streaming USD quotes for 72 equities. Search by ticker or company and sort the full result set by ticker, company, price, or daily change. The directory renders a window of rows as you scroll.
+- **Stock detail** shows a live quote and historical closing prices across `1D`, `1W`, `1M`, `3M`, `1Y`, and `ALL`. Save stocks to the local watchlist and pause or resume live updates from the header.
+- **Portfolio** starts with $10,000 in simulated cash, 10 AAPL shares, 5 MSFT shares, and 15 NVDA shares. Trade from Portfolio or use a stock's **Buy** or **Sell** action to start an order with that stock and side. Fills use the displayed simulated quote at submission and require a live connection. Portfolio shows cash, holdings, account value, allocation, and realized, unrealized, and daily P&L. The editable external transaction log changes holdings and cost basis. Only simulated fills affect cash. The historical chart values holdings at completed candle closes. [Account rules](docs/decisions/0005-simulated-trading-account.md)
 
-Open **Portfolio** to start with **$10,000** in simulated cash, 10 AAPL shares, 5 MSFT shares, and 15 NVDA shares. Choose **Buy** or **Sell** on a stock in Market, Watchlist, stock details, or Holdings to open its order form. Choose a quantity and submit at the displayed simulated quote. Available cash, holdings, account value, and transaction history update together and survive a reload in the same browser.
+![Desktop Market view with market breadth, search, sorting, and the virtualized quote directory](docs/screenshots/market-desktop.png)
 
-Existing ledgers keep their positions and receive the simulated cash balance. Use **Add transaction** in Transaction history to record an external past trade for position tracking. Historical charts show the market value of the holdings at completed candle closes. [Simulated account rules](docs/decisions/0005-simulated-trading-account.md)
+[Mobile stock detail and price chart](docs/screenshots/detail-mobile.png) · [Desktop portfolio and trade form](docs/screenshots/portfolio-desktop.png)
 
-## Screenshots
+## Run locally
 
-![Desktop market view with live connection status, market breadth, and stock quotes](docs/screenshots/market-desktop.png)
-
-[Mobile stock detail and chart](docs/screenshots/detail-mobile.png)
-
-## Getting started
-
-Use Node.js 24 LTS or a newer compatible Node release and pnpm 11.25.0. The repository declares the pnpm version and includes `.node-version` for version managers that support it.
+Use Node.js 24 or newer and pnpm 11.25.0. The repository pins pnpm in `package.json` and declares Node 24 in `.node-version`.
 
 ```sh
 npm install --global pnpm@11.25.0
@@ -24,53 +20,9 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open [the web app](http://127.0.0.1:5173). Fastify listens locally on port 3001. Vite proxies `/api` and `/ws` to Fastify. Try the [market snapshot](http://127.0.0.1:5173/api/stocks) or [AAPL history](http://127.0.0.1:5173/api/stocks/AAPL/history?range=1D).
+Open [http://127.0.0.1:5173](http://127.0.0.1:5173). Vite proxies `/api` and `/ws` to Fastify at `127.0.0.1:3001`. Check the [health endpoint](http://127.0.0.1:5173/api/health) or [stock snapshot](http://127.0.0.1:5173/api/stocks) through the proxy. If the API port is occupied, run `MARKETPULSE_API_PORT=3002 pnpm dev` to change it for both processes.
 
-## Loading simulation
-
-Copy [`.env.example`](.env.example) to `.env` in the repository root and set `VITE_LOADING_MODE`, or run `VITE_LOADING_MODE=demo pnpm dev` for a single session. Restart Vite after changing the file. For a production preview, set the variables before `pnpm build`.
-
-| Mode     | Behavior                                              |
-| -------- | ----------------------------------------------------- |
-| `normal` | Default. No artificial latency.                       |
-| `demo`   | Short delays that make the loading states visible.    |
-| `slow`   | 1,500–3,000 ms per simulated operation for visual QA. |
-
-In demo mode the splash stays up for at least 800–1,200 ms, the stock list takes an extra 600–1,000 ms, stock details 400–800 ms, chart history 300–600 ms, the first Portfolio visit 500–800 ms, transaction writes 300–500 ms, and socket connection attempts 500–1,000 ms. Compatible cached responses display immediately during refresh. Live ticks, search, sorting, scrolling, and watchlist edits run at their usual speed.
-
-Set `VITE_MIN_SPLASH_MS` to an integer or decimal number from 0 through 3000 to override the splash minimum independently. A blank or invalid value uses the mode default. The splash hands off to the app shell without waiting for the API or live feed. Set `VITE_LOADING_FIXED=1` to use each range’s midpoint for repeatable timing.
-
-Run the loading-specific Playwright checks and generate screenshots under `test-results/` with the commands below. Each run uses the desktop and mobile browser profiles.
-
-```sh
-for mode in normal demo slow; do
-  VITE_LOADING_MODE="$mode" VITE_LOADING_FIXED=1 VITE_MIN_SPLASH_MS= pnpm test:e2e loading-modes.spec.ts --output "test-results/loading-$mode"
-done
-```
-
-## Build and verify
-
-| Command                                   | Purpose                                                                  |
-| ----------------------------------------- | ------------------------------------------------------------------------ |
-| `pnpm dev`                                | Start Vite and Fastify in watch mode                                     |
-| `pnpm check`                              | Check formatting, lint, typecheck, run Vitest, and build all packages    |
-| `pnpm format`                             | Apply Prettier formatting                                                |
-| `pnpm test`                               | Run Vitest tests                                                         |
-| `pnpm exec playwright install chromium`   | Install the browser for Playwright                                       |
-| `pnpm test:e2e`                           | Build and test the app and API with desktop and mobile Chromium profiles |
-| `pnpm build`                              | Compile shared contracts and Fastify, and bundle the React SPA           |
-| `pnpm --filter @marketpulse/server start` | Run the built Fastify server                                             |
-| `pnpm --filter @marketpulse/web preview`  | Preview the built SPA locally                                            |
-
-To use a locally installed Google Chrome for the browser checks, set `PLAYWRIGHT_USE_SYSTEM_CHROME=1`. Browser tests use ports 4173 and 4301 so the development app can keep running. See the [M4 review](docs/m4-review.md) for browser and accessibility coverage.
-
-## Run the production build locally
-
-Build from the repository root, then start the API and preview in separate terminals.
-
-```sh
-pnpm build
-```
+Run `pnpm build` to create the production build. Start the API and preview in separate terminals.
 
 ```sh
 pnpm --filter @marketpulse/server start
@@ -80,34 +32,58 @@ pnpm --filter @marketpulse/server start
 pnpm --filter @marketpulse/web preview --host 127.0.0.1 --port 4173 --strictPort
 ```
 
-Open the [production preview](http://127.0.0.1:4173/). The outputs are `packages/shared/dist`, `apps/server/dist`, and `apps/web/dist`. Vite preview is for local verification. For hosting, serve the web output with an SPA fallback, route `/api` and `/ws` to the backend on the same public origin, preserve the public Host on WebSocket upgrades, and use TLS. The server binds to loopback and defaults to port 3001. Set `MARKETPULSE_API_PORT` for the server and local Vite proxy when using another port. [Architecture](docs/architecture.md)
+Open [http://127.0.0.1:4173](http://127.0.0.1:4173). Build outputs are `packages/shared/dist`, `apps/server/dist`, and `apps/web/dist`. For deployment, serve the web build with an SPA fallback and proxy the API and WebSocket upgrade on the same public origin. [Architecture](docs/architecture.md)
 
 ## Architecture and decisions
 
-- **Web** uses React, strict TypeScript, Vite and Tailwind. React Router handles navigation, TanStack Query caches validated REST data, Zustand owns live quotes and saved symbols, and Lightweight Charts updates the current historical close in place.
-- **Server** uses Node.js and Fastify, with a ws endpoint on the same listener. One in-memory provider owns prices and historical candles for 12 US equities and runs without market data credentials.
-- **Shared** defines Zod schemas for stock metadata, integer-cent quotes, OHLCV, HTTP responses, and versioned messages.
+The pnpm workspace shares one lockfile and strict TypeScript configuration. The browser and server depend on the public exports of the shared package.
 
-The REST routes are `GET /api/stocks`, `GET /api/stocks/:symbol`, `GET /api/stocks/:symbol/history?range=1D`, and `GET /api/health`. The WebSocket route is `/ws`. See the [protocol](docs/protocol.md) for field definitions, errors, message lifecycle, and recovery rules.
+| Package                              | Stack and ownership                                                                                                                                                                                                                                       |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`apps/web`](apps/web)               | React 19, React Router, Vite, Tailwind CSS and shared CSS tokens, Lucide icons, and TradingView Lightweight Charts. TanStack Query owns request-backed data. Zustand owns live quotes, connection state, and browser-local watchlist and portfolio state. |
+| [`apps/server`](apps/server)         | Node.js, Fastify, and `ws`. One in-memory provider serves both REST and WebSocket traffic from the same market state.                                                                                                                                     |
+| [`packages/shared`](packages/shared) | Zod schemas and inferred TypeScript types for HTTP payloads, OHLCV history, and versioned socket frames. Wire prices use integer cents.                                                                                                                   |
 
-With the server running, use Node.js to subscribe to the simulated AAPL feed.
+A single simulator keeps snapshots, history, and ticks consistent without external services. Seeded candles retain finer intervals for recent history and coarser intervals for older history, which limits storage and startup work. The portfolio replays its ledger using fixed-point arithmetic and weighted-average cost basis. Replaying the candidate ledger before each write catches historical edits that would invalidate a later sale. Derived holdings and valuations come from the ledger and market quotes, so persisted state stays small. [Architecture decisions](docs/decisions)
+
+The responsive dashboard uses shared controls and a cream, yellow, and cobalt palette. Signed changes and arrows convey direction alongside color. A startup splash hands off when the React shell is ready. Feature-level skeletons and retry states handle slow or failed requests, and compatible data stays visible during refresh. [Browser state and loading](docs/architecture.md#browser-state)
+
+## Real-time data and rendering
+
+- REST provides the initial directory, stock details, and range-keyed history. One app-owned browser socket manages view subscriptions. The server sends an initial quote snapshot and filters the simulator's two-second tick batches by subscription. Heartbeats detect a lost connection, and reconnect backoff restores the current subscriptions. The app retains the last known prices during a temporary disconnect or pause.
+- Each server run has a stream ID. Within a stream, per-symbol sequence numbers keep late REST replies and older socket messages from replacing fresher quotes. A new stream triggers reconciliation of incompatible queries. History carries a sequence watermark, so the chart can update the current bucket in place for contiguous ticks and refetch authoritative candles after a gap, reconnect snapshot, or bucket rollover.
+- Quote rows select their own effective values from Zustand. Numeric sort and market breadth work across the relevant result set while the directory mounts only the visible window plus overscan for larger lists. Market still subscribes to the full directory for live sorting and breadth. Detail and Portfolio load lazily, and obsolete history requests can be canceled when the selection changes. [REST and WebSocket protocol](docs/protocol.md)
+
+## Verification and visual QA
+
+| Command                                 | What it runs                                                                                                                                 |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm check`                            | Prettier check, ESLint, TypeScript, Vitest, and the production build                                                                         |
+| `pnpm test`                             | Vitest suites for contracts, seeded simulation, HTTP and socket behavior, React views and stores, chart projection, and portfolio accounting |
+| `pnpm exec playwright install chromium` | Install the browser used by the default Playwright configuration                                                                             |
+| `pnpm test:e2e`                         | Build and run Playwright against Fastify and Vite preview using desktop Chromium and Pixel 7 emulation                                       |
+
+Playwright uses ports 4173 and 4301. Use `PLAYWRIGHT_USE_SYSTEM_CHROME=1 pnpm test:e2e` with installed Google Chrome. The [browser specs](tests/e2e) cover scrolling and focus in the directory, real socket reconnection, chart recovery, persistent watchlists and trades, startup and loading states, and narrow layouts. The [quality review](docs/m4-review.md) and [workflow log](docs/ai-workflow.md) record browser checks and their scope.
+
+For this README, Codex verified a fresh local clone of `237a61e` with Node 26.13.0 and pnpm 11.25.0. The frozen install and `pnpm check` passed, including 60 Vitest tests. The dev UI, proxied health and history endpoints, and production preview were exercised on alternate ports because the defaults were occupied. The normal-mode Playwright rerun passed 42 tests with two demo-only skips using installed Chrome and a temporary config that changed only the ports. The bundled Chromium download and first browser run hit the machine's disk-space limit. The screenshots above were captured from the clean clone and inspected in Chrome. This verification was a Codex self-review.
+
+To inspect loading transitions, copy [`.env.example`](.env.example) to a root `.env` or run `VITE_LOADING_MODE=demo pnpm dev`. The default `normal` adds no artificial latency. `demo` adds short, operation-specific delays, and `slow` uses 1.5–3 seconds. `VITE_MIN_SPLASH_MS` overrides the splash minimum, and `VITE_LOADING_FIXED=1` uses each range's midpoint for repeatable QA. Set these variables before building for preview. The mode-specific spec exercises the delayed states.
 
 ```sh
-node --input-type=module <<'JS'
-const socket = new WebSocket("ws://127.0.0.1:3001/ws");
-socket.addEventListener("open", () => {
-  socket.send(JSON.stringify({ v: 1, type: "subscribe", symbols: ["AAPL"] }));
-});
-socket.addEventListener("message", ({ data }) => console.log(data));
-JS
+VITE_LOADING_MODE=demo VITE_LOADING_FIXED=1 pnpm test:e2e loading-modes.spec.ts
 ```
 
-Read the [requirements](docs/requirements.md), [architecture](docs/architecture.md), [decisions](docs/decisions/), and [milestone plan](docs/development-plan.md) for scope and trade-offs. The repository separates [global and package rules](AGENTS.md), [project skills](AGENTS.md#skill-selection), and the [AI workflow and case log](docs/ai-workflow.md). See [external skill setup](docs/ai-workflow.md#external-skills) to restore the pinned Codex skills. [Reusable prompts](docs/prompts/) cover future socket, portfolio, and UI work.
+## AI-assisted development
 
-## Verification and limitations
+The Git history records the progression from workspace and contracts through the simulator, UI, real-time reconciliation, and portfolio and directory extensions. The documented Codex workflow goes from scoped analysis and planning through implementation, targeted verification, a separate self-review pass, and a local commit. The [workflow log](docs/ai-workflow.md) records commands, failures, reruns, and review provenance. [Reusable prompts](docs/prompts) are templates for future work.
 
-M5 passed a frozen install, formatting, lint, strict type checking, 43 Vitest tests, production builds, and 10 Playwright tests in desktop and mobile Chrome profiles. A separate production-browser smoke run exercised all six chart ranges and checked 1366, 390, and 320 CSS px layouts. See the [submission audit](docs/submission-audit.md) for requirement coverage and unverified areas.
+- **Project rules and skills.** Root and package-level `AGENTS.md` files define ownership and verification. Custom skills cover architecture, React, WebSocket lifecycle, state management, financial accounting, UI development, testing, code review, and visual QA. [Skill selection](AGENTS.md#skill-selection)
+- **External skills.** Anthropic Frontend Design guides visual direction. Vercel React Best Practices and Web Design Guidelines support React performance and interface review. Microsoft Playwright CLI supports exploratory browser checks in isolated sessions. Upstream revisions and content hashes are recorded in `skills-lock.json`. Web Design Guidelines is restored locally. [Setup and provenance](docs/ai-workflow.md#external-skills) · [License notices](docs/third-party-skills.md)
 
-The simulation runs continuously in UTC, emits a batch every two seconds, and rebuilds its in-memory state under a new stream ID on restart. ALL covers 730 days. The watchlist persists in localStorage on the same browser and origin. Future work includes a real provider with exchange calendars, deployment observability, and account-backed watchlists.
+## Limitations and next steps
 
-The chart uses [TradingView Lightweight Charts](https://www.tradingview.com/). See [third-party notices](THIRD_PARTY_NOTICES.md).
+- The simulator runs continuously on a UTC clock and rebuilds in-memory state under a new stream ID on restart. `ALL` covers a 730-day lookback. A real feed would need exchange calendars and durable market state shared across replicas.
+- Orders are immediate local fills for long USD equity positions. The model omits fees, slippage, and corporate actions. Historical portfolio values exclude cash and skip intervals that lack a required price. An account-backed ledger would enable cross-device sync and coordinated writes.
+- Browser verification uses Chromium-family desktop and emulated mobile profiles. Coverage on other browser engines, physical phones, and native screen readers remains open.
+
+[Original take-home scope](docs/requirements.md) · [Milestone submission audit](docs/submission-audit.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
