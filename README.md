@@ -144,6 +144,23 @@ To inspect loading transitions, copy [`.env.example`](.env.example) to a root `.
 VITE_LOADING_MODE=demo VITE_LOADING_FIXED=1 pnpm test:e2e loading-modes.spec.ts
 ```
 
+### AI-Assisted Visual QA: A Practical Example
+
+The same 320 px layout regression failed on both desktop Chrome and the emulated Pixel 7 profile. Large financial values overlapped and clipped because the price and percentage columns were too narrow.
+
+Using the custom `visual-qa` skill and Playwright, Codex reproduced the issue, captured the rendered interface, and inspected cell geometry. The price and change columns were 96 px and 76 px wide, respectively. The fix gives both quotes a separate line with two equal 141 px columns at 320 px and keeps the trade controls below. The sticky header and virtualized row height were updated to match.
+
+All existing test assertions were preserved, and additional checks for the complete percentage and table overflow were introduced to prevent regressions.
+
+**Final verification**
+
+- 78 Vitest tests passed.
+- 46 Playwright tests passed across normal and demo modes (44 normal-mode cases and 2 demo-only cases).
+- 8 viewport sizes verified, from 320×568 to 1920×1080.
+- Zero test failures.
+
+This case illustrates how AI-assisted development combines browser-based investigation, targeted fixes, and automated regression testing. [Before](docs/screenshots/wide-quotes-before.png) · [After](docs/screenshots/wide-quotes-after.png) · [Detailed QA record](docs/ai-workflow.md#wide-quote-mobile-layout)
+
 ## Agent rules and skills
 
 - **Project rules and skills.** Root and package-level `AGENTS.md` files define ownership and verification. Custom skills cover architecture, React, WebSocket lifecycle, state management, financial accounting, UI development, testing, code review, and visual QA. [Skill selection](AGENTS.md#skill-selection)
