@@ -2,6 +2,7 @@ import {
   apiErrorSchema,
   healthResponseSchema,
   historyResponseSchema,
+  maxSubscriptionSymbols,
   stockResponseSchema,
   stocksResponseSchema,
 } from "@marketpulse/shared";
@@ -35,9 +36,10 @@ describe("market HTTP API", () => {
     expect(list.headers["cache-control"]).toBe("no-store");
     const market = stocksResponseSchema.parse(list.json());
     expect(market.streamId).toBe(streamId);
-    expect(market.stocks).toHaveLength(12);
+    expect(market.stocks).toHaveLength(72);
+    expect(market.stocks.length).toBeLessThanOrEqual(maxSubscriptionSymbols);
     expect(new Set(market.stocks.map(({ stock }) => stock.symbol)).size).toBe(
-      12,
+      market.stocks.length,
     );
 
     const detail = await app.inject("/api/stocks/BRK.B");

@@ -4,7 +4,7 @@
 
 ## Backend and data
 
-The server-side `MarketDataProvider` port exposes stock metadata, point-in-time quote and history reads, batched tick notifications, and lifecycle control. The simulator tracks 12 US equity fixtures, with a two-second batch cadence, integer-cent prices, synthetic volume, and UTC-day previous closes. Its random walk caps moves at roughly 0.12% per live tick before cent rounding, pulls prices toward each fixture's anchor, and clamps them to 45–200% of the anchor.
+The server-side `MarketDataProvider` port exposes stock metadata, point-in-time quote and history reads, batched tick notifications, and lifecycle control. The simulator tracks 72 US equity fixtures, with a two-second batch cadence, integer-cent prices, synthetic volume, and UTC-day previous closes. Its random walk caps moves at roughly 0.12% per live tick before cent rounding, pulls prices toward each fixture's anchor, and clamps them to 45–200% of the anchor.
 
 Bootstrap generates fine history near the current time and progressively coarser history for older dates. Live trades update minute, 15-minute, hourly, and daily candles in the same tick that increments the quote sequence. Daily candles roll up to epoch-aligned weekly candles for ALL. Each stored resolution is trimmed to its longest supported lookback, including the full leading weekly bucket for ALL. The simulator records observed ticks after a server pause without manufacturing intervening trades. [Simulation decision](decisions/0003-simulation-retention.md)
 
@@ -27,6 +27,8 @@ The API functions validate response shapes and check the requested symbol and ra
 The detail route loads the chart code on demand. The adapter owns chart creation, automatic resizing, the crosshair listener, and disposal. A new REST dataset replaces the close series, and a range switch clears the old data while the new query loads. The same readout supports pointer and keyboard inspection in UTC. A text link below the chart credits TradingView and keeps the plot free of external links. [Lightweight Charts](https://tradingview.github.io/lightweight-charts/docs/)
 
 One socket client owns connections and timers. Views register symbol interests, and the client reconciles subscription changes after the current React commit. Zustand publishes accepted quotes in a single store update per frame and retains a bounded 32-revision journal per symbol. A stock row selects its effective quote and movement. Market breadth listens for count changes. Numeric sorting recomputes live order while the shallow order selector and memoized rows avoid commits when the order and their own prices are unchanged.
+
+The stock directory computes search and sort across all results. The table mounts rows in a scroll window with a three-row buffer, and spacer rows preserve the scroll extent. The table retains a focused row while scrolling and exposes row positions and the total through accessibility attributes. Quote subscriptions cover the full universe.
 
 Quote selectors enforce the [protocol's stream and sequence rules](protocol.md) independently of REST request timing. A new stream clears live state, gates incompatible cached quotes and history, cancels old requests, and refreshes active market queries.
 

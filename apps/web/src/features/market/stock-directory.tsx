@@ -126,6 +126,7 @@ export function StockDirectory({
       </div>
       {ordered.length ? (
         <StockTable
+          viewKey={`${sort}:${term}`}
           stocks={ordered}
           streamId={streamId}
           sortColumn={column}

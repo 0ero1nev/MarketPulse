@@ -313,6 +313,7 @@ test("clears the previous chart during a slow range change and recovers from fai
     await route.continue();
   });
   await page.getByRole("link", { name: "← Market" }).click();
+  await page.getByRole("searchbox", { name: "Search" }).fill("MSFT");
   await page.getByRole("link", { name: "MSFT Microsoft" }).click();
   const nextChart = page.getByRole("figure", { name: "MSFT price chart" });
   await expect(nextChart.getByText("Loading price history…")).toBeVisible();

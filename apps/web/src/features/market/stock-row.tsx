@@ -14,10 +14,12 @@ import { TradeLinks } from "../portfolio/components/trade-links";
 
 export const StockRow = memo(function StockRow({
   listing: { stock, quote: fallback },
+  rowIndex,
   streamId,
   onRemove,
 }: {
   listing: StockWithQuote;
+  rowIndex?: number;
   streamId: string;
   onRemove?: () => void;
 }) {
@@ -43,7 +45,7 @@ export const StockRow = memo(function StockRow({
       : undefined;
 
   return (
-    <tr>
+    <tr aria-rowindex={rowIndex}>
       <th scope="row" aria-labelledby={stockLabel}>
         <div className="stock-row-identity">
           <Link
@@ -52,7 +54,9 @@ export const StockRow = memo(function StockRow({
             to={`/stocks/${encodeURIComponent(stock.symbol)}`}
           >
             <span className="ticker">{stock.symbol}</span>{" "}
-            <span className="company">{stock.name}</span>
+            <span className="company" title={stock.name}>
+              {stock.name}
+            </span>
           </Link>
           <TradeLinks symbol={stock.symbol} />
         </div>

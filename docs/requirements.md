@@ -27,7 +27,7 @@ Market, stock detail, and watchlist share the theme. Each view starts with REST 
 
 ## Scope assumptions
 
-- Use a fixed initial universe of roughly a dozen recognizable US equities. Exact symbols and starting prices are M1 fixture choices.
+- Use 72 recognizable US equity fixtures with simulated starting prices. The stock directory keeps a fixed header while rendering the rows near the scroll viewport.
 - The exchange clock runs continuously in UTC for the simulation. The daily comparison price is the previous UTC day's simulated close.
 - ALL is a bounded two-year window. Exact retention and pacing can be revisited if a real provider is adopted.
 - Watchlists and the simulated trading account are browser-local. Authentication, broker integration, alerts, and cross-device sync are outside the project.

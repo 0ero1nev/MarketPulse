@@ -45,7 +45,14 @@ export function StockListSkeleton({
           </div>
         ))}
       </div>
-      <div className="market-table-scroll">
+      {rows > 8 && (
+        <p className="stock-render-count small-label">
+          <Skeleton width="11rem" />
+        </p>
+      )}
+      <div
+        className={`market-table-scroll${rows > 8 ? " market-table-windowed" : ""}`}
+      >
         <table className="market-table">
           <thead>
             <tr>
@@ -56,7 +63,7 @@ export function StockListSkeleton({
             </tr>
           </thead>
           <tbody>
-            {Array.from({ length: rows }, (_, index) => (
+            {Array.from({ length: Math.min(rows, 8) }, (_, index) => (
               <tr key={index}>
                 <th scope="row">
                   <div className="stock-row-identity">

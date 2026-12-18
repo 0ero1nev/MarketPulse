@@ -1,5 +1,83 @@
 import { expect, test } from "@playwright/test";
 
+test("scrolls the full stock directory while mounting a bounded row window", async ({
+  page,
+}, info) => {
+  if (info.project.name === "mobile-chromium") {
+    await page.setViewportSize({ width: 320, height: 568 });
+  }
+  await page.goto("/");
+  const viewport = page.getByRole("region", {
+    name: "Stock quotes table scroll area",
+  });
+  const table = viewport.getByRole("table");
+  const rows = viewport.getByRole("rowheader");
+  const apple = viewport.getByRole("link", { name: "AAPL Apple" });
+  const exxon = viewport.getByRole("link", { name: "XOM Exxon Mobil" });
+  await expect(table).toHaveAttribute("aria-rowcount", "73");
+  await expect(apple).toBeVisible();
+  await expect(exxon).toHaveCount(0);
+  expect(await rows.count()).toBeLessThanOrEqual(15);
+  await expect(page.getByText(/\d+ of 72 rows rendered/)).toBeVisible();
+  await expect(page.getByText("Live", { exact: true })).toBeVisible();
+  const scrollHeight = await viewport.evaluate((element) => {
+    const firstRow = element.querySelector("tbody tr[aria-rowindex]");
+    const header = element.querySelector("thead");
+    if (!firstRow || !header) throw new Error("Expected stock table rows");
+    const expected =
+      firstRow.getBoundingClientRect().height * 72 +
+      header.getBoundingClientRect().height;
+    if (element.scrollWidth > element.clientWidth)
+      throw new Error("Stock table should fit horizontally");
+    if (element.scrollHeight <= element.clientHeight)
+      throw new Error("Expected a scrollable stock table");
+    if (Math.abs(element.scrollHeight - expected) > 1)
+      throw new Error("Spacer and stock rows do not share the same height");
+    return element.scrollHeight;
+  });
+  await apple.focus();
+  await viewport.evaluate((element) => {
+    element.scrollTop = element.scrollHeight;
+  });
+  await expect(exxon).toBeVisible();
+  await expect(apple).toBeFocused();
+  await expect(exxon.locator("xpath=ancestor::tr")).toHaveAttribute(
+    "aria-rowindex",
+    "73",
+  );
+  expect(await rows.count()).toBeLessThanOrEqual(15);
+  expect(await viewport.evaluate((element) => element.scrollHeight)).toBe(
+    scrollHeight,
+  );
+
+  await viewport.focus();
+  await expect(apple).toHaveCount(0);
+  await expect
+    .poll(() =>
+      viewport.evaluate((element) => {
+        const header = element.querySelector("thead th");
+        return Math.abs(
+          (header?.getBoundingClientRect().top ?? 0) -
+            element.getBoundingClientRect().top,
+        );
+      }),
+    )
+    .toBeLessThanOrEqual(1);
+  await page.screenshot({
+    path: info.outputPath("market-virtualized-end.png"),
+  });
+  await viewport.press("Home");
+  await expect(apple).toBeInViewport();
+  await expect(exxon).toHaveCount(0);
+  await page.getByRole("searchbox", { name: "Search" }).fill("walmart");
+  await expect(page.getByText("1 stock shown")).toBeVisible();
+  const walmart = viewport.getByRole("link", { name: "WMT Walmart" });
+  await expect(walmart).toBeInViewport();
+  await walmart.click();
+  await expect(page.getByRole("heading", { name: "Walmart" })).toBeVisible();
+  await expect(page.locator("#chart-reading")).toContainText("$");
+});
+
 test("browses real REST data, switches chart periods, and persists a watchlist", async ({
   page,
 }) => {
@@ -9,7 +87,7 @@ test("browses real REST data, switches chart periods, and persists a watchlist",
   ).toBeVisible();
   await expect(page.getByText("Simulated data")).toBeVisible();
   await expect(
-    page.getByRole("status").filter({ hasText: "12 stocks shown" }),
+    page.getByRole("status").filter({ hasText: "72 stocks shown" }),
   ).toBeVisible();
   expect(
     await page.evaluate(

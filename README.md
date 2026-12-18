@@ -1,6 +1,6 @@
 # MarketPulse
 
-MarketPulse is a full-stack simulated stock dashboard. Browse, search, and sort live quotes for 12 stocks, inspect six chart ranges, and save a browser-local watchlist. The responsive interface uses the cream, yellow, and cobalt theme adapted from Web3RPG. The browser starts with REST snapshots and follows a shared WebSocket feed. It preserves the last known prices while paused or reconnecting.
+MarketPulse is a full-stack simulated stock dashboard. Browse, search, and sort live quotes for 72 stocks in a scrollable, virtualized directory, inspect six chart ranges, and save a browser-local watchlist. The responsive interface uses the cream, yellow, and cobalt theme adapted from Web3RPG. The browser starts with REST snapshots and follows a shared WebSocket feed. It preserves the last known prices while paused or reconnecting.
 
 ## Simulated portfolio
 

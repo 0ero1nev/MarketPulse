@@ -108,6 +108,7 @@ test("keeps keyboard focus in context and sizes chart controls for touch", async
     .toBe(false);
   await expect(sort).toBeFocused();
 
+  await page.getByRole("searchbox", { name: "Search" }).fill("AAPL");
   await page.getByRole("button", { name: "Watch AAPL" }).press("Space");
   await page.getByRole("link", { name: "Watchlist", exact: true }).click();
   const saved = page.getByRole("region", { name: "Saved stocks" });

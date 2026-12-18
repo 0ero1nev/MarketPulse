@@ -578,8 +578,17 @@ button:disabled {
 }
 
 .market-table-scroll {
+  --stock-row-height: 56px;
+  --stock-header-height: 36px;
+  --stock-visible-rows: 8;
   position: relative;
-  overflow-x: auto;
+  max-height: calc(
+    var(--stock-visible-rows) * var(--stock-row-height) +
+      var(--stock-header-height)
+  );
+  overflow: auto;
+  overflow-anchor: none;
+  scroll-padding-block-start: var(--stock-header-height);
 }
 
 .market-table-scroll:focus-visible {
@@ -588,6 +597,12 @@ button:disabled {
 
 .market-table {
   width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.market-table-windowed .market-table {
+  table-layout: fixed;
 }
 
 .market-table :is(th, td) {
@@ -596,6 +611,10 @@ button:disabled {
 }
 
 .market-table thead th {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  height: var(--stock-header-height);
   padding-block: 0.5rem;
   background: var(--color-background);
   color: var(--color-muted);
@@ -616,12 +635,19 @@ button:disabled {
   text-align: center;
 }
 
-.market-table tbody tr {
+.market-table-windowed tbody tr:not(.stock-table-spacer) {
+  height: var(--stock-row-height);
+}
+
+.market-table tbody tr:not(.stock-table-spacer) > :is(th, td) {
   border-top: 1px solid var(--color-divider);
 }
 
-.market-table tbody tr:hover,
-.market-table tbody tr:focus-within {
+.market-table .stock-table-spacer td {
+  padding: 0;
+}
+
+.market-table tbody tr:not(.stock-table-spacer):is(:hover, :focus-within) {
   background: var(--color-accent-soft);
 }
 
@@ -695,6 +721,21 @@ button:disabled {
   font-size: 0.82rem;
   overflow-wrap: anywhere;
   font-weight: 400;
+}
+
+.market-table-windowed .stock-link :is(.ticker, .company) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stock-render-count {
+  padding: 0 1rem 0.5rem;
+  line-height: 1.25rem;
+}
+
+.stock-render-count .skeleton {
+  vertical-align: middle;
 }
 
 .numeric {
@@ -915,8 +956,20 @@ button:disabled {
   .market-table :is(th, td) {
     padding-inline: 0.35rem;
   }
+  .market-table-scroll {
+    --stock-visible-rows: 5;
+  }
+  .market-table-scroll:has(.trade-links) {
+    --stock-row-height: 104px;
+  }
+  .stock-render-count {
+    padding-inline: 0.65rem;
+  }
   .market-table thead th:nth-child(2) {
     width: 26%;
+  }
+  .market-table-windowed thead th:nth-child(2) {
+    width: max(26%, 5.875rem);
   }
   .market-table thead th:nth-child(3) {
     width: 22%;
@@ -942,6 +995,11 @@ button:disabled {
 }
 
 @media (max-width: 22rem) {
+  .market-table-windowed:has(.trade-links) {
+    --stock-row-height: 156px;
+    --stock-visible-rows: 3;
+  }
+
   .brand {
     font-size: 0.9375rem;
   }

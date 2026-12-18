@@ -83,6 +83,7 @@ test("shows simulated loading and cancels superseded work", async ({
   await apple.click();
   await expect(page.getByText("Loading stock details…")).toBeVisible();
   await market.click();
+  await page.getByRole("searchbox", { name: "Search" }).fill("MSFT");
   await microsoft.click();
   await expect(page.getByText("Loading stock details…")).toBeVisible();
   await screenshot("stock-detail");
