@@ -1,5 +1,6 @@
 import { ranges } from "@marketpulse/shared";
 import { Skeleton } from "../../components/feedback";
+import { TradeLinksSkeleton } from "../portfolio/components/trade-links";
 import { ChartSkeleton } from "./chart-skeleton";
 
 export function StockDetailSkeleton() {
@@ -19,6 +20,7 @@ export function StockDetailSkeleton() {
           <p className="numeric">
             <Skeleton width="12ch" />
           </p>
+          <TradeLinksSkeleton />
         </div>
         <Skeleton width="2.75rem" className="skeleton-control" />
       </div>

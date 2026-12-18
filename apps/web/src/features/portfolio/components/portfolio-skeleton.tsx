@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { PageLoader, Skeleton } from "../../../components/feedback";
 import { money } from "../domain/format";
+import { TradeLinksSkeleton } from "./trade-links";
 
 const holdingColumns = [
   "Stock",
@@ -101,10 +102,13 @@ function PortfolioTableSkeleton({
               {columns.map((column) => (
                 <td key={column}>
                   {column === "Stock" && columns === holdingColumns ? (
-                    <span className="portfolio-stock-link skeleton-stock">
-                      <Skeleton width="2.5rem" />
-                      <Skeleton width="4.5rem" />
-                    </span>
+                    <>
+                      <span className="portfolio-stock-link skeleton-stock">
+                        <Skeleton width="2.5rem" />
+                        <Skeleton width="4.5rem" />
+                      </span>
+                      <TradeLinksSkeleton />
+                    </>
                   ) : column === "Actions" ? (
                     <div className="portfolio-actions">
                       <Skeleton width="3.3rem" className="skeleton-control" />

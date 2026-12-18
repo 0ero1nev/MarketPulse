@@ -97,7 +97,7 @@ test("records, edits, persists, and deletes a position and opens the stock detai
   await expect(
     holdings.getByRole("cell", { name: "3", exact: true }),
   ).toBeVisible();
-  await holdings.getByRole("link", { name: /AAPL/ }).click();
+  await holdings.getByRole("link", { name: /^AAPL\b/ }).click();
   await expect(page).toHaveURL(/\/stocks\/AAPL$/);
   await page.getByRole("link", { name: "Portfolio", exact: true }).click();
   await page.getByRole("button", { name: "Delete AAPL buy" }).click();
@@ -281,7 +281,7 @@ test("opens a funded account and fits the trade ticket across viewport sizes", a
   });
   for (const symbol of ["AAPL", "MSFT", "NVDA"]) {
     await expect(
-      holdings.getByRole("link", { name: new RegExp(symbol) }),
+      holdings.getByRole("link", { name: new RegExp(`^${symbol}\\b`) }),
     ).toBeVisible();
   }
 
@@ -350,4 +350,95 @@ test("opens a funded account and fits the trade ticket across viewport sizes", a
   await page.reload();
   await expect(summary.getByText("$10,000.00", { exact: true })).toBeVisible();
   await expect(holdings.getByRole("row")).toHaveCount(4);
+});
+
+test("opens a prefilled order from market, holdings, watchlist, and stock details", async ({
+  page,
+}, info) => {
+  const mobile = info.project.name === "mobile-chromium";
+  if (mobile) await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/");
+  await page.getByRole("searchbox", { name: "Search" }).fill("MSFT");
+  await expect(page.locator("#startup-splash")).toHaveCount(0);
+  const marketRow = page.getByRole("row", { name: /MSFT Microsoft/ });
+  const buy = marketRow.getByRole("link", { name: "Buy MSFT", exact: true });
+  const sell = marketRow.getByRole("link", { name: "Sell MSFT", exact: true });
+  for (const action of [buy, sell]) {
+    await expect(action).toBeVisible();
+    const bounds = await action.boundingBox();
+    expect(bounds?.width).toBeGreaterThanOrEqual(44);
+    expect(bounds?.height).toBeGreaterThanOrEqual(44);
+  }
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(await page.evaluate(() => innerWidth));
+  await buy.scrollIntoViewIfNeeded();
+  await page.screenshot({
+    path: info.outputPath("market-trade-links.png"),
+    scale: "css",
+  });
+
+  if (mobile) await buy.tap();
+  else await buy.press("Enter");
+  const form = page.getByRole("form", { name: "Simulated trade" });
+  const stock = form.getByRole("combobox", { name: "Stock" });
+  const side = form.getByRole("combobox", { name: "Side" });
+  const quantity = form.getByLabel("Quantity");
+  const place = form.getByRole("button", { name: "Place simulated trade" });
+  await expect(page).toHaveURL(/\/portfolio\?symbol=MSFT&side=buy$/);
+  await expect(
+    page.getByRole("heading", { name: "Simulated trade" }),
+  ).toBeFocused();
+  await expect(stock).toHaveValue("MSFT");
+  await expect(side).toHaveValue("BUY");
+  await expect(quantity).toHaveValue("");
+  await quantity.fill("1");
+  await place.click();
+  await expect(form.getByRole("status")).toContainText("Bought 1 MSFT");
+
+  const holdings = page.getByRole("table", {
+    name: "Current stock holdings in US dollars",
+  });
+  const holding = holdings.getByRole("row", { name: /MSFT Microsoft/ });
+  await expect(
+    holding.getByRole("cell", { name: "6", exact: true }),
+  ).toBeVisible();
+  await holding.getByRole("link", { name: "Sell MSFT", exact: true }).click();
+  await expect(page).toHaveURL(/\/portfolio\?symbol=MSFT&side=sell$/);
+  await expect(
+    page.getByRole("heading", { name: "Simulated trade" }),
+  ).toBeFocused();
+  await expect(stock).toHaveValue("MSFT");
+  await expect(side).toHaveValue("SELL");
+  await quantity.fill("1");
+  await place.click();
+  await expect(form.getByRole("status")).toContainText("Sold 1 MSFT");
+  await expect(
+    holding.getByRole("cell", { name: "5", exact: true }),
+  ).toBeVisible();
+
+  await page.getByRole("link", { name: "Market", exact: true }).click();
+  await page.getByRole("searchbox", { name: "Search" }).fill("MSFT");
+  await marketRow.getByRole("button", { name: "Watch MSFT" }).click();
+  await page.getByRole("link", { name: "Watchlist", exact: true }).click();
+  await page.getByRole("link", { name: "Buy MSFT", exact: true }).click();
+  await expect(stock).toHaveValue("MSFT");
+  await expect(side).toHaveValue("BUY");
+
+  await page.goBack();
+  await page.getByRole("link", { name: "MSFT Microsoft" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Microsoft", exact: true }),
+  ).toBeVisible();
+  await page.screenshot({
+    path: info.outputPath("detail-trade-links.png"),
+    scale: "css",
+  });
+  await page.getByRole("link", { name: "Sell MSFT", exact: true }).click();
+  await expect(stock).toHaveValue("MSFT");
+  await expect(side).toHaveValue("SELL");
+  await page.reload();
+  await expect(stock).toHaveValue("MSFT");
+  await expect(side).toHaveValue("SELL");
+  await expect(quantity).toHaveValue("");
 });

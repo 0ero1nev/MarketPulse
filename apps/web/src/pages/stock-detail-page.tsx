@@ -12,6 +12,7 @@ import {
   RefreshingIndicator,
 } from "../components/feedback";
 import { QueryFeedback } from "../components/query-feedback";
+import { TradeLinks } from "../features/portfolio/components/trade-links";
 import { StockDetailSkeleton } from "../features/stock-detail/stock-detail-skeleton";
 import { HistoryPanel } from "../features/stock-detail/history-panel";
 import { WatchButton } from "../features/watchlist/watch-button";
@@ -130,6 +131,7 @@ function StockHeading({
         ) : (
           <p>Waiting for a quote…</p>
         )}
+        <TradeLinks symbol={stock.symbol} />
       </div>
       <WatchButton symbol={stock.symbol} />
     </div>

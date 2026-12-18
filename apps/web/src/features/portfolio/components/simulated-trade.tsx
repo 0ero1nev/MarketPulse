@@ -1,6 +1,6 @@
 import type { StocksResponse } from "@marketpulse/shared";
 import { useMutation } from "@tanstack/react-query";
-import { useRef, useState, type SubmitEvent } from "react";
+import { useEffect, useRef, useState, type SubmitEvent } from "react";
 import {
   LoadingButton,
   RefreshingIndicator,
@@ -27,13 +27,24 @@ interface QuotedOrder {
 export function SimulatedTrade({
   universe,
   loading,
+  prefill,
 }: {
   universe: StocksResponse | undefined;
   loading: boolean;
+  prefill?: { symbol: string; side: "buy" | "sell" } | undefined;
 }) {
-  const [symbol, setSymbol] = useState("");
-  const [side, setSide] = useState<Transaction["side"]>("BUY");
+  const [symbol, setSymbol] = useState(prefill?.symbol ?? "");
+  const [side, setSide] = useState<Transaction["side"]>(
+    prefill?.side === "sell" ? "SELL" : "BUY",
+  );
   const [quantity, setQuantity] = useState("");
+  const heading = useRef<HTMLHeadingElement>(null);
+  const focusRequested = Boolean(prefill) && !loading;
+  useEffect(() => {
+    if (!focusRequested) return;
+    heading.current?.scrollIntoView({ block: "start" });
+    heading.current?.focus({ preventScroll: true });
+  }, [focusRequested]);
   const stock = universe?.stocks.find(({ stock }) => stock.symbol === symbol);
   useMarketInterest(stock ? [symbol] : []);
   const quote = useMarketStore((state) =>
@@ -103,7 +114,14 @@ export function SimulatedTrade({
   return (
     <section className="panel" aria-labelledby="simulated-trade-heading">
       <header className="panel-header">
-        <h2 id="simulated-trade-heading">Simulated trade</h2>
+        <h2
+          id="simulated-trade-heading"
+          ref={heading}
+          tabIndex={-1}
+          className="trade-heading"
+        >
+          Simulated trade
+        </h2>
       </header>
       <form
         className="portfolio-panel-body"
@@ -177,9 +195,11 @@ export function SimulatedTrade({
           <RefreshingIndicator>Loading stocks for trading…</RefreshingIndicator>
         ) : universe?.stocks.length ? (
           <p className="muted">
-            {status === "live"
-              ? "Orders use the simulated quote at submission."
-              : "Trading resumes when live quotes return."}
+            {symbol && !stock
+              ? `${symbol} is unavailable for trading. Choose another stock.`
+              : status === "live"
+                ? "Orders use the simulated quote at submission."
+                : "Trading resumes when live quotes return."}
           </p>
         ) : (
           <p className="muted">Trading requires an available stock list.</p>

@@ -13,6 +13,7 @@ import {
 } from "../domain/format";
 import { cent } from "../domain/ledger";
 import type { valuePortfolio } from "../domain/valuation";
+import { TradeLinks } from "./trade-links";
 
 type Valuation = ReturnType<typeof valuePortfolio>;
 
@@ -215,16 +216,18 @@ export function PortfolioHoldings({
                   } = holding;
                   return (
                     <tr key={symbol}>
-                      <th scope="row">
+                      <th scope="row" aria-labelledby={`holding-${symbol}`}>
                         <Link
                           className="portfolio-stock-link"
+                          id={`holding-${symbol}`}
                           to={`/stocks/${encodeURIComponent(symbol)}`}
                         >
-                          {symbol}
+                          {symbol}{" "}
                           <span className="company">
                             {names.get(symbol) ?? symbol}
                           </span>
                         </Link>
+                        <TradeLinks symbol={symbol} />
                       </th>
                       <td>{quantityLabel(shares)}</td>
                       <td>{averageLabel(basis, shares)}</td>

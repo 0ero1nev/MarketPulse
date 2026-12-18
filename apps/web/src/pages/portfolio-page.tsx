@@ -1,6 +1,7 @@
-import type { StocksResponse } from "@marketpulse/shared";
+import { symbolSchema, type StocksResponse } from "@marketpulse/shared";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, type ReactNode } from "react";
+import { useLocation } from "react-router";
 import {
   EmptyState,
   ErrorState,
@@ -28,6 +29,14 @@ import { usePortfolio } from "../features/portfolio/stores/portfolio-store";
 import { stocksQuery } from "../services/api/market";
 
 export default function PortfolioPage() {
+  const { search, key } = useLocation();
+  const params = new URLSearchParams(search);
+  const symbol = symbolSchema.safeParse(params.get("symbol"));
+  const side = params.get("side");
+  const prefill =
+    symbol.success && (side === "buy" || side === "sell")
+      ? ({ symbol: symbol.data, side } as const)
+      : undefined;
   const transactions = usePortfolio((state) => state.transactions);
   const warning = usePortfolio((state) => state.storageWarning);
   const ledger = useMemo(() => replayLedger(transactions), [transactions]);
@@ -36,7 +45,12 @@ export default function PortfolioPage() {
   const stocks = market.data?.stocks ?? [];
   const loading = market.isPending && ledger.positions.size > 0;
   const tradePanel = (
-    <SimulatedTrade universe={market.data} loading={market.isPending} />
+    <SimulatedTrade
+      key={prefill ? key : "default"}
+      universe={market.data}
+      loading={market.isPending}
+      prefill={prefill}
+    />
   );
 
   return (

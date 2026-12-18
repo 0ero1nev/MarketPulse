@@ -1,4 +1,5 @@
 import { Skeleton } from "../../components/feedback";
+import { TradeLinksSkeleton } from "../portfolio/components/trade-links";
 
 export function MarketBreadthSkeleton() {
   return (
@@ -58,10 +59,13 @@ export function StockListSkeleton({
             {Array.from({ length: rows }, (_, index) => (
               <tr key={index}>
                 <th scope="row">
-                  <span className="stock-link skeleton-stock">
-                    <Skeleton width="2.5rem" />
-                    <Skeleton width="min(100%, 6rem)" />
-                  </span>
+                  <div className="stock-row-identity">
+                    <span className="stock-link skeleton-stock">
+                      <Skeleton width="2.5rem" />
+                      <Skeleton width="min(100%, 6rem)" />
+                    </span>
+                    <TradeLinksSkeleton />
+                  </div>
                 </th>
                 <td>
                   <Skeleton width="min(100%, 4rem)" />

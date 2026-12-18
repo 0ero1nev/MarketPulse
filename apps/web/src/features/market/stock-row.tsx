@@ -1,5 +1,5 @@
 import type { StockWithQuote } from "@marketpulse/shared";
-import { memo } from "react";
+import { memo, useId } from "react";
 import { Link } from "react-router";
 import { useShallow } from "zustand/react/shallow";
 import { selectQuote, useMarketStore } from "../../stores/market-store";
@@ -10,6 +10,7 @@ import {
   priceChange,
 } from "../../utils/market-format";
 import { WatchButton } from "../watchlist/watch-button";
+import { TradeLinks } from "../portfolio/components/trade-links";
 
 export const StockRow = memo(function StockRow({
   listing: { stock, quote: fallback },
@@ -20,6 +21,7 @@ export const StockRow = memo(function StockRow({
   streamId: string;
   onRemove?: () => void;
 }) {
+  const stockLabel = useId();
   const [priceCents, previousCloseCents, movement, animationKey] =
     useMarketStore(
       useShallow((state) => {
@@ -42,14 +44,18 @@ export const StockRow = memo(function StockRow({
 
   return (
     <tr>
-      <th scope="row">
-        <Link
-          className="stock-link"
-          to={`/stocks/${encodeURIComponent(stock.symbol)}`}
-        >
-          <span className="ticker">{stock.symbol}</span>{" "}
-          <span className="company">{stock.name}</span>
-        </Link>
+      <th scope="row" aria-labelledby={stockLabel}>
+        <div className="stock-row-identity">
+          <Link
+            className="stock-link"
+            id={stockLabel}
+            to={`/stocks/${encodeURIComponent(stock.symbol)}`}
+          >
+            <span className="ticker">{stock.symbol}</span>{" "}
+            <span className="company">{stock.name}</span>
+          </Link>
+          <TradeLinks symbol={stock.symbol} />
+        </div>
       </th>
       <td className="numeric">
         {quote ? (

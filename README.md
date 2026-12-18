@@ -4,7 +4,7 @@ MarketPulse is a full-stack simulated stock dashboard. Browse, search, and sort 
 
 ## Simulated portfolio
 
-Open **Portfolio** to start with **$10,000** in simulated cash, 10 AAPL shares, 5 MSFT shares, and 15 NVDA shares. Choose a stock, Buy or Sell, and a quantity in **Simulated trade**. The order fills at the quote shown when you submit. Available cash, holdings, account value, and transaction history update together and survive a reload in the same browser.
+Open **Portfolio** to start with **$10,000** in simulated cash, 10 AAPL shares, 5 MSFT shares, and 15 NVDA shares. Choose **Buy** or **Sell** on a stock in Market, Watchlist, stock details, or Holdings to open its order form. Choose a quantity and submit at the displayed simulated quote. Available cash, holdings, account value, and transaction history update together and survive a reload in the same browser.
 
 Existing ledgers keep their positions and receive the simulated cash balance. Use **Add transaction** in Transaction history to record an external past trade for position tracking. Historical charts show the market value of the holdings at completed candle closes. [Simulated account rules](docs/decisions/0005-simulated-trading-account.md)
 

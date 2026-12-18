@@ -629,6 +629,13 @@ button:disabled {
   position: relative;
 }
 
+.stock-row-identity {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.35rem;
+}
+
 .stock-link {
   display: inline-flex;
   flex-direction: column;
@@ -649,6 +656,32 @@ button:disabled {
 
 .stock-link:hover .ticker {
   text-decoration: underline;
+}
+
+.stock-row-identity .ticker {
+  overflow-wrap: anywhere;
+}
+
+.trade-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.stock-row-identity .trade-links {
+  position: relative;
+}
+
+.trade-link {
+  min-width: 2.75rem;
+  padding-inline: 0.25rem;
+  font-size: 0.8rem;
+  touch-action: manipulation;
+}
+
+.stock-heading .trade-links,
+.portfolio-stock-link + .trade-links {
+  margin-top: 0.4rem;
 }
 
 .ticker {
@@ -894,6 +927,9 @@ button:disabled {
   .market-table .numeric {
     font-size: 0.8rem;
   }
+  .stock-row-identity {
+    grid-template-columns: minmax(2.75rem, 1fr);
+  }
   .chart {
     padding-inline: 0.45rem;
   }
@@ -1041,6 +1077,10 @@ button:disabled {
 
 .trade-fields {
   margin-top: 0;
+}
+
+.trade-heading {
+  scroll-margin-top: 1rem;
 }
 
 .trade-quote {
