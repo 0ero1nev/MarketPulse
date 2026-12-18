@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: marketpulse-api
+    runtime: node
+    plan: free
+    buildCommand: npx --yes pnpm@11.25.0 install --frozen-lockfile --prod=false && npx --yes pnpm@11.25.0 --filter @marketpulse/server... build
+    startCommand: node apps/server/dist/index.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "24"
+      - key: MARKETPULSE_ALLOWED_ORIGINS
+        sync: false

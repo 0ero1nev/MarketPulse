@@ -10,6 +10,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { useMarketStore } from "../../stores/market-store";
 
 import { simulateLoading } from "../loading-simulation";
+import { resolveApiOrigin } from "../market-endpoints";
 
 export const marketQueryKey = ["market"] as const;
 
@@ -32,7 +33,11 @@ async function request<T extends { streamId: string }>(
   const latency = simulateLoading(operation, signal);
   if (latency) await latency;
   signal.throwIfAborted();
-  const response = await fetch(path, {
+  const origin = resolveApiOrigin(
+    import.meta.env.VITE_API_URL,
+    globalThis.location?.protocol === "https:",
+  );
+  const response = await fetch(origin + path, {
     headers: { Accept: "application/json" },
     signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]),
   });

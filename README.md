@@ -32,7 +32,61 @@ pnpm --filter @marketpulse/server start
 pnpm --filter @marketpulse/web preview --host 127.0.0.1 --port 4173 --strictPort
 ```
 
-Open [http://127.0.0.1:4173](http://127.0.0.1:4173). Build outputs are `packages/shared/dist`, `apps/server/dist`, and `apps/web/dist`. For deployment, serve the web build with an SPA fallback and proxy the API and WebSocket upgrade on the same public origin. [Architecture](docs/architecture.md)
+Open [http://127.0.0.1:4173](http://127.0.0.1:4173). Build outputs are `packages/shared/dist`, `apps/server/dist`, and `apps/web/dist`. The local preview uses the same proxy as development. [Architecture](docs/architecture.md)
+
+## Production deployment (Vercel + Render)
+
+Deploy the React SPA to Vercel and the persistent Fastify process to Render. The browser calls Render directly over HTTPS and WSS. Both platforms must build from the repository root so pnpm can resolve the shared workspace dependency.
+
+### 1. Render backend
+
+Connect the GitHub repository to Render using **New → Blueprint**. The repository's [`render.yaml`](render.yaml) defines a free Node web service with the following settings:
+
+| Setting        | Value                                                                                                                           |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Root directory | Repository root                                                                                                                 |
+| Build command  | `npx --yes pnpm@11.25.0 install --frozen-lockfile --prod=false && npx --yes pnpm@11.25.0 --filter @marketpulse/server... build` |
+| Start command  | `node apps/server/dist/index.js`                                                                                                |
+| Health check   | `/api/health`                                                                                                                   |
+| Node           | 24                                                                                                                              |
+| Instance type  | Free                                                                                                                            |
+
+Set `MARKETPULSE_ALLOWED_ORIGINS` to the exact HTTPS origin of the Vercel project, for example `https://your-marketpulse.vercel.app`. Choose or reserve the Vercel project name first, and update the allowlist if its final domain differs. Separate additional authorized origins with commas, without paths or wildcard domains.
+
+Render provides `PORT`, and the server binds to `0.0.0.0` in the platform environment. Render terminates TLS at its edge. Copy the backend's actual public HTTPS URL from the service dashboard after its health check passes. [Render web services](https://render.com/docs/web-services) · [WebSockets](https://render.com/docs/websocket)
+
+### 2. Vercel frontend
+
+Import the same GitHub repository into Vercel. Select the Vite framework preset, Node.js 24.x, and the **repository root** as the Root Directory. The root [`vercel.json`](vercel.json) defines the commands and SPA fallback.
+
+| Setting          | Value                                                           |
+| ---------------- | --------------------------------------------------------------- |
+| Install command  | `npx --yes pnpm@11.25.0 install --frozen-lockfile --prod=false` |
+| Build command    | `npx --yes pnpm@11.25.0 --filter @marketpulse/web... build`     |
+| Output directory | `apps/web/dist`                                                 |
+
+Set these frontend build-time environment variables in Vercel. Replace the example domain with the actual Render service URL.
+
+| Variable                 | Example                                      |
+| ------------------------ | -------------------------------------------- |
+| `VITE_API_URL`           | `https://your-marketpulse-api.onrender.com`  |
+| `VITE_WS_URL` (optional) | `wss://your-marketpulse-api.onrender.com/ws` |
+| `VITE_LOADING_MODE`      | `normal`                                     |
+
+When the socket URL is omitted, the app derives `/ws` from the API origin and uses WSS for HTTPS. Vercel builds validate the configured endpoints and require an HTTPS API origin. The browser also rejects insecure endpoints from an HTTPS page. The frontend variables are public and must contain no secrets. Redeploy the frontend when they change.
+
+The rewrite to `/index.html` supports direct navigation and refreshes on routes such as `/stocks/AAPL`, `/watchlist`, and `/portfolio`. [Vite on Vercel](https://vercel.com/docs/frameworks/frontend/vite)
+
+### 3. Verify the deployment
+
+- Open the Render service's `/api/health` endpoint and confirm HTTP 200 with `status: "ok"`.
+- Open the actual Vercel domain, verify stock prices, and confirm the browser connects to Render over WSS and displays live updates.
+- Refresh a stock detail URL and Portfolio directly to exercise the SPA fallback.
+- If cross-origin requests or upgrades fail, check that the page's exact origin appears in `MARKETPULSE_ALLOWED_ORIGINS`. Preview deployment domains and custom domains require explicit entries. The same allowlist controls REST CORS and WebSocket browser origins.
+
+The free Render instance can sleep while idle and take time to wake up. A restart creates a new simulated market stream, and the app reconnects and reconciles its cached data. [Render free instance behavior](https://render.com/docs/free)
+
+For local development, leave both frontend URL variables blank in [`.env.example`](.env.example) to use Vite's same-origin proxy. The backend reads its runtime environment from the process (export server variables in the shell or set them in Render).
 
 ## Architecture and technology stack
 
@@ -41,7 +95,7 @@ The pnpm workspace shares one lockfile and strict TypeScript configuration. The 
 | Package                              | Stack and ownership                                                                                                                                                                                                                                       |
 | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [`apps/web`](apps/web)               | React 19, React Router, Vite, Tailwind CSS and shared CSS tokens, Lucide icons, and TradingView Lightweight Charts. TanStack Query owns request-backed data. Zustand owns live quotes, connection state, and browser-local watchlist and portfolio state. |
-| [`apps/server`](apps/server)         | Node.js, Fastify, and `ws`. One in-memory provider serves both REST and WebSocket traffic from the same market state.                                                                                                                                     |
+| [`apps/server`](apps/server)         | Node.js, Fastify, `@fastify/cors`, and `ws`. One in-memory provider serves both REST and WebSocket traffic from the same market state.                                                                                                                    |
 | [`packages/shared`](packages/shared) | Zod schemas and inferred TypeScript types for HTTP payloads, OHLCV history, and versioned socket frames. Wire prices use integer cents.                                                                                                                   |
 
 ## Technical and design decisions

@@ -1,6 +1,5 @@
 import {
   heartbeatIntervalMs,
-  marketSocketPath,
   maxSubscriptionSymbols,
   protocolVersion,
   serverMessageSchema,
@@ -11,6 +10,7 @@ import {
 import { useMarketStore } from "../../stores/market-store";
 
 import { simulateLoading } from "../loading-simulation";
+import { resolveApiOrigin, resolveSocketUrl } from "../market-endpoints";
 
 type Socket = Pick<
   WebSocket,
@@ -34,9 +34,15 @@ interface Connection {
 }
 
 function socketUrl() {
-  const url = new URL(marketSocketPath, window.location.href);
-  url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
-  return url.href;
+  const apiOrigin = resolveApiOrigin(
+    import.meta.env.VITE_API_URL,
+    window.location.protocol === "https:",
+  );
+  return resolveSocketUrl(
+    import.meta.env.VITE_WS_URL,
+    apiOrigin,
+    window.location.href,
+  );
 }
 
 function decode(data: unknown): ServerMessage | undefined {

@@ -203,6 +203,28 @@ describe("market WebSocket transport", () => {
     expect((await closed)[0]).toBe(1009);
   });
 
+  it("accepts precisely the configured cross-origin browser and rejects other upgrades", async () => {
+    const { provider } = marketFixture();
+    const origin = "https://market.example";
+    app = buildApp({ provider, logger: false, allowedOrigins: [origin] });
+    const address = await app.listen({ host: "127.0.0.1", port: 0 });
+    const socket = await open(address, { origin });
+    expect(await subscribe(socket, "AAPL")).toMatchObject({
+      type: "snapshot",
+      quotes: [{ symbol: "AAPL" }],
+    });
+    for (const rejected of [
+      address,
+      "https://market.example.evil.test",
+      "http://market.example",
+      "null",
+    ]) {
+      await expect(open(address, { origin: rejected })).rejects.toThrow("403");
+    }
+    const commandLine = await open(address);
+    expect(await ping(commandLine)).toMatchObject({ type: "pong" });
+  });
+
   it("terminates a client that stops answering transport pings", async () => {
     vi.useFakeTimers({
       toFake: ["setInterval", "clearInterval", "performance"],

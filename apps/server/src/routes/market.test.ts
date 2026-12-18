@@ -64,6 +64,55 @@ describe("market HTTP API", () => {
     expect(data.candles.at(-1)?.closeCents).toBe(next.data.quote.priceCents);
   });
 
+  it("allows only configured browser origins for REST and preflight", async () => {
+    await app.close();
+    fixture = marketFixture();
+    const origin = "https://market.example";
+    app = buildApp({
+      provider: fixture.provider,
+      logger: false,
+      allowedOrigins: [origin],
+    });
+    const allowed = await app.inject({
+      url: "/api/stocks",
+      headers: { origin },
+    });
+    expect(allowed.statusCode).toBe(200);
+    expect(allowed.headers["access-control-allow-origin"]).toBe(origin);
+    expect(allowed.headers.vary).toContain("Origin");
+    const preflight = await app.inject({
+      method: "OPTIONS",
+      url: "/api/stocks",
+      headers: {
+        origin,
+        "access-control-request-method": "GET",
+        "access-control-request-headers": "accept",
+      },
+    });
+    expect(preflight.statusCode).toBe(204);
+    expect(preflight.headers["access-control-allow-origin"]).toBe(origin);
+    expect(preflight.headers["access-control-allow-methods"]).toContain("GET");
+    for (const rejected of [
+      "https://market.example.evil.test",
+      "http://market.example",
+      "null",
+    ]) {
+      const response = await app.inject({
+        url: "/api/stocks",
+        headers: { origin: rejected },
+      });
+      expect(response.headers["access-control-allow-origin"]).toBeUndefined();
+      const options = await app.inject({
+        method: "OPTIONS",
+        url: "/api/stocks",
+        headers: { origin: rejected, "access-control-request-method": "GET" },
+      });
+      expect(options.headers["access-control-allow-origin"]).toBeUndefined();
+    }
+    const health = await app.inject("/api/health");
+    expect(health.statusCode).toBe(200);
+  });
+
   it.each([
     ["/api/stocks/aapl", 400, "INVALID_REQUEST"],
     ["/api/stocks/AAPL/history?range=5D", 400, "INVALID_REQUEST"],

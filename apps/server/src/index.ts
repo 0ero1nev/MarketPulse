@@ -1,11 +1,21 @@
 import { buildApp } from "./app.js";
+import { parseAllowedOrigins } from "./origins.js";
 
-const port = Number(process.env.MARKETPULSE_API_PORT ?? 3001);
+const production =
+  process.env.NODE_ENV === "production" || process.env.PORT !== undefined;
+const port = Number(
+  process.env.PORT ?? process.env.MARKETPULSE_API_PORT ?? 3001,
+);
 if (!Number.isInteger(port) || port < 1 || port > 65_535) {
-  throw new Error("MARKETPULSE_API_PORT must be a valid TCP port");
+  throw new Error("PORT or MARKETPULSE_API_PORT must be a valid TCP port");
 }
 
-const app = buildApp();
+const originSetting = process.env.MARKETPULSE_ALLOWED_ORIGINS;
+const app = buildApp({
+  ...(production || originSetting
+    ? { allowedOrigins: parseAllowedOrigins(originSetting) }
+    : {}),
+});
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.once(signal, () => {
@@ -17,7 +27,7 @@ for (const signal of ["SIGINT", "SIGTERM"] as const) {
 }
 
 try {
-  await app.listen({ host: "127.0.0.1", port });
+  await app.listen({ host: production ? "0.0.0.0" : "127.0.0.1", port });
 } catch (error) {
   app.log.error(error);
   process.exitCode = 1;

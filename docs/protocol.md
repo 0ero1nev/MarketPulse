@@ -11,7 +11,7 @@ The executable schema is [packages/shared/src/index.ts](../packages/shared/src/i
 
 ## HTTP
 
-All successes are HTTP 200 JSON. The API responds with `Cache-Control: no-store`.
+Market GET successes are HTTP 200 JSON. The API responds with `Cache-Control: no-store`. The production REST CORS policy allows the exact HTTP(S) origins configured in `MARKETPULSE_ALLOWED_ORIGINS` (comma-separated). Allowed GET/HEAD preflight requests receive CORS headers. Requests from other origins receive no access-control-allow-origin header. Health checks and command-line GET requests do not require an Origin header.
 
 | Request                                    | Response                                                            |
 | ------------------------------------------ | ------------------------------------------------------------------- |
@@ -35,7 +35,7 @@ History defaults to 1D. It returns ascending, unique, UTC epoch-aligned bucket s
 
 ## Socket
 
-Upgrade `GET /ws` on the same origin. Frames are JSON text carrying `v: 1` and a `type` discriminator.
+Upgrade `GET /ws` on the configured market endpoint (WSS for hosted HTTPS pages), or the same origin via the local proxy. Frames are JSON text carrying `v: 1` and a `type` discriminator.
 
 | Direction       | Type           | Other fields and behavior                                                                                    |
 | --------------- | -------------- | ------------------------------------------------------------------------------------------------------------ |
@@ -49,7 +49,7 @@ Upgrade `GET /ws` on the same origin. Frames are JSON text carrying `v: 1` and a
 
 The server accepts 1–100 symbols per request, treats duplicates as one symbol, and allows up to 100 active symbols per client. Invalid subscription commands leave existing subscriptions intact. The inbound message limit is 4 KiB. An oversized frame closes the connection with code 1009. A slow connection is terminated if buffered output would exceed 64 KiB. Reconnect and send a new subscription to recover.
 
-The server accepts command-line clients without an Origin header and requires browser Origin hosts to match the request Host. Preserve the public Host when proxying upgrades and configure rate limits at the public deployment boundary. The server sends native WebSocket ping frames every 15 seconds and terminates clients that have missed pongs for at least 40 seconds at a heartbeat check. The JSON heartbeat in the table is available to the browser application for its own staleness checks. During shutdown, the server sends a 1001 close and allows up to one second for the handshake.
+The server accepts command-line clients without an Origin header. With a configured allowlist, browser Origin must exactly match a configured origin. In production, a missing allowlist permits no browser origins. Local development without an allowlist requires browser Origin hosts to match the request Host. Preserve the public Host when using the local proxy. Origin checks constrain browser access; the public simulated dataset is accessible to non-browser clients. The server sends native WebSocket ping frames every 15 seconds and terminates clients that have missed pongs for at least 40 seconds at a heartbeat check. The JSON heartbeat in the table is available to the browser application for its own staleness checks. During shutdown, the server sends a 1001 close and allows up to one second for the handshake.
 
 ## Browser connection lifecycle and reconciliation
 

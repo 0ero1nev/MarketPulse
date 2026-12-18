@@ -1,6 +1,6 @@
 # Architecture
 
-`apps/web` owns the React application, `apps/server` owns market generation and transport, and `packages/shared` owns runtime contracts and inferred types. A single backend process exposes Fastify REST routes and a ws upgrade endpoint on the same listener. Vite proxies both endpoints during development. For deployment, plan a static host or reverse proxy that serves the SPA and routes API and socket traffic to one backend origin. Use TLS and forward upgrade headers. Serve the SPA entry for deep client routes.
+`apps/web` owns the React application, `apps/server` owns market generation and transport, and `packages/shared` owns runtime contracts and inferred types. A single backend process exposes Fastify REST routes and a ws upgrade endpoint on the same listener. Vite proxies both endpoints during development. Production uses Vercel for the static SPA and Render for the Node service. The SPA routes deep links to its entry and uses configured HTTPS and WSS endpoints on Render. The server listens on the platform-provided PORT and applies an explicit browser-origin allowlist to CORS and WebSocket upgrades. Local development retains Vite's same-origin proxy. See the [deployment decision](decisions/0006-split-hosted-deployment.md).
 
 ## Backend and data
 

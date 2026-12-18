@@ -38,13 +38,18 @@ function decode(data: RawData) {
   }
 }
 
-function validOrigin(request: IncomingMessage) {
+function validOrigin(
+  request: IncomingMessage,
+  allowedOrigins: string[] | undefined,
+) {
   const { host, origin } = request.headers;
   if (origin === undefined) return true;
+  if (allowedOrigins !== undefined) return allowedOrigins.includes(origin);
   try {
     const url = new URL(origin);
     return (
       (url.protocol === "http:" || url.protocol === "https:") &&
+      url.origin === origin &&
       url.host === host?.toLowerCase()
     );
   } catch {
@@ -73,6 +78,7 @@ function sendError(
 export function registerMarketSocket(
   app: FastifyInstance,
   provider: MarketDataProvider,
+  allowedOrigins?: string[],
 ) {
   const wss = new WebSocketServer({
     noServer: true,
@@ -161,7 +167,7 @@ export function registerMarketSocket(
     if (request.url?.split("?", 1)[0] !== marketSocketPath) {
       return rejectUpgrade(socket, "404 Not Found");
     }
-    if (!validOrigin(request)) {
+    if (!validOrigin(request, allowedOrigins)) {
       return rejectUpgrade(socket, "403 Forbidden");
     }
 
