@@ -167,7 +167,7 @@ export function PortfolioHoldings({
             aria-label="Holdings table scroll area"
             tabIndex={0}
           >
-            <table className="portfolio-table">
+            <table className="portfolio-table holdings-table">
               <caption className="sr-only">
                 Current stock holdings in US dollars
               </caption>
@@ -180,6 +180,9 @@ export function PortfolioHoldings({
                     Stock
                   </th>
                   <th scope="col">Shares</th>
+                  <th scope="col" className="trade-column">
+                    Trade
+                  </th>
                   <th scope="col">Average cost</th>
                   <th scope="col">Current price</th>
                   <th
@@ -227,9 +230,11 @@ export function PortfolioHoldings({
                             {names.get(symbol) ?? symbol}
                           </span>
                         </Link>
-                        <TradeLinks symbol={symbol} />
                       </th>
                       <td>{quantityLabel(shares)}</td>
+                      <td>
+                        <TradeLinks symbol={symbol} />
+                      </td>
                       <td>{averageLabel(basis, shares)}</td>
                       <td>
                         {money(

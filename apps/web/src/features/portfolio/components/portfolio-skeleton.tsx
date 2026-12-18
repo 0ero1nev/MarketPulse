@@ -6,6 +6,7 @@ import { TradeLinksSkeleton } from "./trade-links";
 const holdingColumns = [
   "Stock",
   "Shares",
+  "Trade",
   "Average cost",
   "Current price",
   "Market value",
@@ -88,11 +89,22 @@ function PortfolioTableSkeleton({
 }) {
   return (
     <div className="portfolio-table-scroll">
-      <table className="portfolio-table">
+      <table
+        className={
+          columns === holdingColumns
+            ? "portfolio-table holdings-table"
+            : "portfolio-table"
+        }
+      >
         <thead>
           <tr>
             {columns.map((column) => (
-              <th key={column}>{column}</th>
+              <th
+                key={column}
+                className={column === "Trade" ? "trade-column" : undefined}
+              >
+                {column}
+              </th>
             ))}
           </tr>
         </thead>
@@ -102,13 +114,12 @@ function PortfolioTableSkeleton({
               {columns.map((column) => (
                 <td key={column}>
                   {column === "Stock" && columns === holdingColumns ? (
-                    <>
-                      <span className="portfolio-stock-link skeleton-stock">
-                        <Skeleton width="2.5rem" />
-                        <Skeleton width="4.5rem" />
-                      </span>
-                      <TradeLinksSkeleton />
-                    </>
+                    <span className="portfolio-stock-link skeleton-stock">
+                      <Skeleton width="2.5rem" />
+                      <Skeleton width="4.5rem" />
+                    </span>
+                  ) : column === "Trade" ? (
+                    <TradeLinksSkeleton />
                   ) : column === "Actions" ? (
                     <div className="portfolio-actions">
                       <Skeleton width="3.3rem" className="skeleton-control" />

@@ -705,8 +705,7 @@ button:disabled {
   touch-action: manipulation;
 }
 
-.stock-heading .trade-links,
-.portfolio-stock-link + .trade-links {
+.stock-heading .trade-links {
   margin-top: 0.4rem;
 }
 
@@ -1235,6 +1234,17 @@ button:disabled {
   border-top: 1px solid var(--color-divider);
 }
 
+.holdings-table .trade-column {
+  text-align: center;
+}
+.holdings-table .trade-links {
+  flex-wrap: nowrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+.holdings-table .trade-link {
+  min-width: 3.25rem;
+}
 .portfolio-stock-link {
   display: grid;
   align-content: center;
@@ -1286,6 +1296,17 @@ button:disabled {
     width: 100%;
   }
 
+  .holdings-table :is(th, td) {
+    padding-inline: 0.45rem;
+  }
+  .holdings-table .trade-link {
+    min-width: 2.75rem;
+  }
+  .portfolio-stock-link .company {
+    width: max-content;
+    max-width: 5rem;
+    white-space: normal;
+  }
   .holdings-header {
     flex-wrap: wrap;
   }

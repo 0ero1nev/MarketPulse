@@ -223,3 +223,10 @@ The user asked for a visible share quantity when using stock-level Buy and Sell 
 - `VITE_LOADING_MODE=normal VITE_MIN_SPLASH_MS= pnpm check` passed formatting, lint, strict type checking, 60 Vitest tests, and production builds.
 - `VITE_LOADING_MODE=normal VITE_MIN_SPLASH_MS= PLAYWRIGHT_USE_SYSTEM_CHROME=1 pnpm test:e2e --workers=1 --output=test-results/share-quantity` passed 42 browser tests. Two demo-mode cases were skipped in normal mode. The dialog test selects 5 shares while the quote is pending, retries a failed quote without losing the quantity, buys those shares, sells 2.5 shares, and verifies the persisted holding after reload. It also checks the four entry surfaces, Escape dismissal, focus return, and dialog bounds from 320×568 through 1920×1080.
 - Codex inspected desktop and emulated phone captures. The initial phone capture showed the presets wrapping onto a second row at 320 px. The final presets use tighter horizontal padding while preserving the shared 44 px minimum control height. A focused rerun of `pnpm test:e2e portfolio.spec.ts -g 'chooses share quantities' --workers=1 --output=test-results/share-quantity-final` passed on both Chrome profiles. No independent-agent or human review took place.
+
+## Portfolio trade button alignment
+
+Buy and Sell wrapped below company names at 320 px (P2). A dedicated Trade column beside Shares keeps both buttons together. The loading table uses the same column order.
+
+- `pnpm --filter @marketpulse/web typecheck` and targeted Prettier checks passed.
+- An isolated Playwright Chrome session checked the seeded holdings at 320, 375, 390, 430, 768, 1024, 1440 and 1920 px. Both controls fit side by side without page overflow. Keyboard and touch opened the dialogs at 320 and 1440 px, and Escape closed them. Delayed API responses exercised the loading transition. Additional financial columns still scroll horizontally on phones. No independent review took place.
