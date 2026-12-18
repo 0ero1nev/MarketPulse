@@ -1,5 +1,7 @@
 # ADR 0004 · Local portfolio ledger and historical valuation
 
+The accounting and historical valuation decisions remain in effect. [ADR 0005](0005-simulated-trading-account.md) extends this design with simulated cash, starter positions, and local order execution.
+
 ## Context
 
 MarketPulse needs editable personal holdings and P&L using a simulated feed. The stock market already exposes versioned snapshots, a shared socket client, and historical OHLCV data. The portfolio needs deterministic results when transactions are added, changed, or removed.

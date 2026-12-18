@@ -136,7 +136,7 @@ The pnpm workspace shares one lockfile and strict TypeScript configuration. The 
 
 Playwright uses ports 4173 and 4301. Use `PLAYWRIGHT_USE_SYSTEM_CHROME=1 pnpm test:e2e` with installed Google Chrome. The [browser specs](tests/e2e) cover scrolling and focus in the directory, real socket reconnection, chart recovery, persistent watchlists and trades, startup and loading states, and narrow layouts. The [quality review](docs/m4-review.md) and [workflow log](docs/ai-workflow.md) record browser checks and their scope.
 
-For this README, Codex verified a fresh local clone of `237a61e` with Node 26.13.0 and pnpm 11.25.0. The frozen install and `pnpm check` passed, including 60 Vitest tests. The dev UI, proxied health and history endpoints, and production preview were exercised on alternate ports because the defaults were occupied. The normal-mode Playwright rerun passed 42 tests with two demo-only skips using installed Chrome and a temporary config that changed only the ports. The bundled Chromium download and first browser run hit the machine's disk-space limit. The screenshots above were captured from the clean clone and inspected in Chrome. This verification was a Codex self-review.
+The final implementation was verified on macOS with Node.js 26.13.0, pnpm 11.25.0, and installed Google Chrome. The final normal-mode run and the separate demo-only checks are summarized below. The deployment build commands and a local split-origin HTTPS/WSS smoke test also passed with Node.js 24.24.0 and 26.13.0. Public Vercel and Render deployments remain unverified. [Deployment verification](docs/ai-workflow.md#production-deployment-preparation)
 
 To inspect loading transitions, copy [`.env.example`](.env.example) to a root `.env` or run `VITE_LOADING_MODE=demo pnpm dev`. The default `normal` adds no artificial latency. `demo` adds short, operation-specific delays, and `slow` uses 1.5–3 seconds. `VITE_MIN_SPLASH_MS` overrides the splash minimum, and `VITE_LOADING_FIXED=1` uses each range's midpoint for repeatable QA. Set these variables before building for preview. The mode-specific spec exercises the delayed states.
 
@@ -148,18 +148,22 @@ VITE_LOADING_MODE=demo VITE_LOADING_FIXED=1 pnpm test:e2e loading-modes.spec.ts
 
 The same 320 px layout regression failed on both desktop Chrome and the emulated Pixel 7 profile. Large financial values overlapped and clipped because the price and percentage columns were too narrow.
 
-Using the custom `visual-qa` skill and Playwright, Codex reproduced the issue, captured the rendered interface, and inspected cell geometry. The price and change columns were 96 px and 76 px wide, respectively. The fix gives both quotes a separate line with two equal 141 px columns at 320 px and keeps the trade controls below. The sticky header and virtualized row height were updated to match.
+Using the custom `visual-qa` skill and Playwright, Codex reproduced the issue, captured the rendered interface, and inspected cell geometry. The price and change columns were 96 px and 76 px wide, respectively. The fix places both financial values on a dedicated line with two equal 141 px columns at 320 px and keeps the trade controls below. The sticky header and virtualized row height were updated to match.
 
 All existing test assertions were preserved, and additional checks for the complete percentage and table overflow were introduced to prevent regressions.
 
 **Final verification**
 
-- 78 Vitest tests passed.
-- 46 Playwright tests passed across normal and demo modes (44 normal-mode cases and 2 demo-only cases).
-- 8 viewport sizes verified, from 320×568 to 1920×1080.
-- Zero test failures.
+| Check                                                                                                            | Result                                                                                               |
+| ---------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `pnpm check`                                                                                                     | Passed formatting, linting, strict type checking, 78 Vitest tests in 17 files, and production builds |
+| `PLAYWRIGHT_USE_SYSTEM_CHROME=1 pnpm test:e2e --workers=2`                                                       | 44 passed, 2 demo-only cases skipped                                                                 |
+| `VITE_LOADING_MODE=demo VITE_LOADING_FIXED=1 PLAYWRIGHT_USE_SYSTEM_CHROME=1 pnpm test:e2e loading-modes.spec.ts` | 2 passed, 2 normal-only cases skipped                                                                |
+| Browser visual QA                                                                                                | 8 viewport sizes verified, from 320×568 to 1920×1080                                                 |
 
-This case illustrates how AI-assisted development combines browser-based investigation, targeted fixes, and automated regression testing. [Before](docs/screenshots/wide-quotes-before.png) · [After](docs/screenshots/wide-quotes-after.png) · [Detailed QA record](docs/ai-workflow.md#wide-quote-mobile-layout)
+All 46 distinct Playwright cases passed across normal and demo modes, with zero test failures.
+
+The original assertions and the added checks passed on both desktop Chrome and emulated Pixel 7. [Before](docs/screenshots/wide-quotes-before.png) · [After](docs/screenshots/wide-quotes-after.png) · [Detailed QA record](docs/ai-workflow.md#wide-quote-mobile-layout)
 
 ## Agent rules and skills
 
@@ -172,4 +176,4 @@ This case illustrates how AI-assisted development combines browser-based investi
 - Orders are immediate local fills for long USD equity positions. The model omits fees, slippage, and corporate actions. Historical portfolio values exclude cash and skip intervals that lack a required price. An account-backed ledger would enable cross-device sync and coordinated writes.
 - Browser verification uses Chromium-family desktop and emulated mobile profiles. Coverage on other browser engines, physical phones, and native screen readers remains open.
 
-[Original take-home scope](docs/requirements.md) · [Milestone submission audit](docs/submission-audit.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
+[Original take-home scope](docs/requirements.md) · [Historical M5 submission audit](docs/submission-audit.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)

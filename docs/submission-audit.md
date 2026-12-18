@@ -1,5 +1,7 @@
 # M5 submission audit
 
+This is the historical record of M5. For the final implementation, including the expanded directory, portfolio, cloud deployment preparation, and the latest verification, see the [README](../README.md#verification-and-visual-qa) and [architecture](architecture.md).
+
 The audit used the original MarketPulse take-home brief and the later user-approved Web3RPG visual direction. The repository contains the source, locked dependencies, verification commands, and documentation for local review.
 
 | Original requirement               | Implementation and verification                                                                                                                                                                                                                                                                                                                     |

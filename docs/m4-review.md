@@ -1,5 +1,7 @@
 # M4 quality review
 
+This records the original M4 findings and test results. Subsequent changes and verification appear in the [development log](ai-workflow.md) and [current README](../README.md#verification-and-visual-qa).
+
 ## Findings and fixes
 
 | Priority | Finding                                                                                                                                                                                                       | Fix and evidence                                                                                                                                                                                                                                                         |

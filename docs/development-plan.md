@@ -1,5 +1,7 @@
 # Development plan
 
+This document records the original milestone plan. Later portfolio, loading, deployment, and responsive layout work is documented in the [AI workflow log](ai-workflow.md).
+
 Each milestone ends with review, documentation, verification, and a separate approval before the next milestone starts.
 
 | Milestone           | Work and exit criteria                                                                                                                                                                                         |
