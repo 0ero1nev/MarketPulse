@@ -47,19 +47,16 @@ export const StockRow = memo(function StockRow({
   return (
     <tr aria-rowindex={rowIndex}>
       <th scope="row" aria-labelledby={stockLabel}>
-        <div className="stock-row-identity">
-          <Link
-            className="stock-link"
-            id={stockLabel}
-            to={`/stocks/${encodeURIComponent(stock.symbol)}`}
-          >
-            <span className="ticker">{stock.symbol}</span>{" "}
-            <span className="company" title={stock.name}>
-              {stock.name}
-            </span>
-          </Link>
-          <TradeLinks symbol={stock.symbol} />
-        </div>
+        <Link
+          className="stock-link"
+          id={stockLabel}
+          to={`/stocks/${encodeURIComponent(stock.symbol)}`}
+        >
+          <span className="ticker">{stock.symbol}</span>{" "}
+          <span className="company" title={stock.name}>
+            {stock.name}
+          </span>
+        </Link>
       </th>
       <td className="numeric">
         {quote ? (
@@ -79,6 +76,9 @@ export const StockRow = memo(function StockRow({
       </td>
       <td className={`numeric ${quote ? direction(priceChange(quote)) : ""}`}>
         {quote ? changeLabel(quote) : "—"}
+      </td>
+      <td className="trade-column">
+        <TradeLinks symbol={stock.symbol} />
       </td>
       <td className="star-column">
         <WatchButton

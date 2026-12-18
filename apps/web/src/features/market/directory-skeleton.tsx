@@ -59,6 +59,9 @@ export function StockListSkeleton({
               <th>Stock</th>
               <th>Price</th>
               <th>Change</th>
+              <th scope="col" className="trade-column">
+                Trade
+              </th>
               <th className="star-column">★</th>
             </tr>
           </thead>
@@ -66,19 +69,19 @@ export function StockListSkeleton({
             {Array.from({ length: Math.min(rows, 8) }, (_, index) => (
               <tr key={index}>
                 <th scope="row">
-                  <div className="stock-row-identity">
-                    <span className="stock-link skeleton-stock">
-                      <Skeleton width="2.5rem" />
-                      <Skeleton width="min(100%, 6rem)" />
-                    </span>
-                    <TradeLinksSkeleton />
-                  </div>
+                  <span className="stock-link skeleton-stock">
+                    <Skeleton width="2.5rem" />
+                    <Skeleton width="min(100%, 6rem)" />
+                  </span>
                 </th>
                 <td>
                   <Skeleton width="min(100%, 4rem)" />
                 </td>
                 <td>
                   <Skeleton width="min(100%, 3rem)" />
+                </td>
+                <td className="trade-column">
+                  <TradeLinksSkeleton />
                 </td>
                 <td className="star-column">
                   <Skeleton width="2.75rem" className="skeleton-control" />

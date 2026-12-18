@@ -93,6 +93,9 @@ export function StockTable({
               >
                 Change
               </th>
+              <th scope="col" className="trade-column">
+                Trade
+              </th>
               <th className="star-column" scope="col">
                 <span className="sr-only">Watchlist</span>{" "}
                 <span aria-hidden="true">★</span>
@@ -106,7 +109,7 @@ export function StockTable({
               return (
                 <Fragment key={listing.stock.symbol}>
                   <TableRowSpacer
-                    columns={4}
+                    columns={5}
                     rows={index - (indices[position - 1] ?? -1) - 1}
                   />
                   <StockRow
@@ -119,7 +122,7 @@ export function StockTable({
               );
             })}
             <TableRowSpacer
-              columns={4}
+              columns={5}
               rows={count - (indices.at(-1) ?? -1) - 1}
             />
           </tbody>
