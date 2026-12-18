@@ -90,9 +90,7 @@ To inspect loading transitions, copy [`.env.example`](.env.example) to a root `.
 VITE_LOADING_MODE=demo VITE_LOADING_FIXED=1 pnpm test:e2e loading-modes.spec.ts
 ```
 
-## AI-assisted development
-
-The Git history records the progression from workspace and contracts through the simulator, UI, real-time reconciliation, and portfolio and directory extensions. The documented Codex workflow goes from scoped analysis and planning through implementation, targeted verification, a separate self-review pass, and a local commit. The [workflow log](docs/ai-workflow.md) records commands, failures, reruns, and review provenance. [Reusable prompts](docs/prompts) are templates for future work.
+## Agent rules and skills
 
 - **Project rules and skills.** Root and package-level `AGENTS.md` files define ownership and verification. Custom skills cover architecture, React, WebSocket lifecycle, state management, financial accounting, UI development, testing, code review, and visual QA. [Skill selection](AGENTS.md#skill-selection)
 - **External skills.** Anthropic Frontend Design guides visual direction. Vercel React Best Practices and Web Design Guidelines support React performance and interface review. Microsoft Playwright CLI supports exploratory browser checks in isolated sessions. Upstream revisions and content hashes are recorded in `skills-lock.json`. Web Design Guidelines is restored locally. [Setup and provenance](docs/ai-workflow.md#external-skills) · [License notices](docs/third-party-skills.md)
