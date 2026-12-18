@@ -352,93 +352,126 @@ test("opens a funded account and fits the trade ticket across viewport sizes", a
   await expect(holdings.getByRole("row")).toHaveCount(4);
 });
 
-test("opens a prefilled order from market, holdings, watchlist, and stock details", async ({
+test("chooses share quantities and trades from stock-level buttons", async ({
   page,
 }, info) => {
   const mobile = info.project.name === "mobile-chromium";
   if (mobile) await page.setViewportSize({ width: 320, height: 568 });
+  let releaseQuote = () => {};
+  const quoteGate = new Promise<void>((resolve) => {
+    releaseQuote = resolve;
+  });
+  await page.route(
+    "**/api/stocks/MSFT",
+    async (route) => {
+      await quoteGate;
+      await route.fulfill({ status: 403, body: "Quote unavailable" });
+    },
+    { times: 1 },
+  );
   await page.goto("/");
   await page.getByRole("searchbox", { name: "Search" }).fill("MSFT");
   await expect(page.locator("#startup-splash")).toHaveCount(0);
-  const marketRow = page.getByRole("row", { name: /MSFT Microsoft/ });
-  const buy = marketRow.getByRole("link", { name: "Buy MSFT", exact: true });
-  const sell = marketRow.getByRole("link", { name: "Sell MSFT", exact: true });
+
+  const buy = page.getByRole("button", { name: "Buy MSFT", exact: true });
+  const sell = page.getByRole("button", { name: "Sell MSFT", exact: true });
   for (const action of [buy, sell]) {
-    await expect(action).toBeVisible();
     const bounds = await action.boundingBox();
     expect(bounds?.width).toBeGreaterThanOrEqual(44);
     expect(bounds?.height).toBeGreaterThanOrEqual(44);
   }
-  expect(
-    await page.evaluate(() => document.documentElement.scrollWidth),
-  ).toBeLessThanOrEqual(await page.evaluate(() => innerWidth));
-  await buy.scrollIntoViewIfNeeded();
-  await page.screenshot({
-    path: info.outputPath("market-trade-links.png"),
-    scale: "css",
-  });
-
   if (mobile) await buy.tap();
   else await buy.press("Enter");
-  const form = page.getByRole("form", { name: "Simulated trade" });
-  const stock = form.getByRole("combobox", { name: "Stock" });
-  const side = form.getByRole("combobox", { name: "Side" });
-  const quantity = form.getByLabel("Quantity");
-  const place = form.getByRole("button", { name: "Place simulated trade" });
-  await expect(page).toHaveURL(/\/portfolio\?symbol=MSFT&side=buy$/);
+
+  const buyDialog = page.getByRole("dialog", { name: "Buy MSFT" });
+  const buyQuantity = buyDialog.getByLabel("Quantity (shares)");
+  await expect(page).toHaveURL(/\/$/);
+  await expect(buyQuantity).toHaveValue("");
+  await expect(buyDialog.getByRole("button", { name: "Close" })).toBeFocused();
+  await buyDialog.getByRole("button", { name: "5 shares" }).click();
+  await expect(buyQuantity).toHaveValue("5");
   await expect(
-    page.getByRole("heading", { name: "Simulated trade" }),
-  ).toBeFocused();
-  await expect(stock).toHaveValue("MSFT");
-  await expect(side).toHaveValue("BUY");
-  await expect(quantity).toHaveValue("");
-  await quantity.fill("1");
-  await place.click();
-  await expect(form.getByRole("status")).toContainText("Bought 1 MSFT");
+    buyDialog.getByRole("button", { name: "5 shares" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(buyDialog.getByText("Loading quote…")).toBeVisible();
+  await expect(
+    buyDialog.getByRole("button", { name: "Confirm buy" }),
+  ).toBeDisabled();
+  releaseQuote();
+  await expect(buyDialog.getByRole("alert")).toHaveText(
+    "The stock quote couldn't load",
+  );
+  await buyDialog.getByRole("button", { name: "Retry quote" }).click();
+  await expect(buyQuantity).toHaveValue("5");
+  const viewports = mobile
+    ? [
+        [320, 568],
+        [375, 812],
+        [390, 844],
+        [430, 932],
+      ]
+    : [
+        [768, 1024],
+        [1024, 768],
+        [1440, 900],
+        [1920, 1080],
+      ];
+  for (const [width = 320, height = 568] of viewports) {
+    await page.setViewportSize({ width, height });
+    const bounds = await buyDialog.boundingBox();
+    if (!bounds) throw new Error("Expected the order dialog to be visible");
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(width);
+    expect(bounds.y + bounds.height).toBeLessThanOrEqual(height);
+  }
+  if (mobile) await page.setViewportSize({ width: 320, height: 568 });
+  await expect(
+    buyDialog.getByRole("button", { name: "Confirm buy" }),
+  ).toBeEnabled();
+  await page.screenshot({
+    path: info.outputPath("buy-shares.png"),
+    scale: "css",
+  });
+  await buyDialog.getByRole("button", { name: "Confirm buy" }).click();
+  await expect(buyDialog.getByRole("status")).toContainText("Bought 5 MSFT");
+  await buyDialog.getByRole("button", { name: "Close" }).click();
+  await expect(buy).toBeFocused();
+  await page.getByRole("link", { name: "Portfolio", exact: true }).click();
 
   const holdings = page.getByRole("table", {
     name: "Current stock holdings in US dollars",
   });
   const holding = holdings.getByRole("row", { name: /MSFT Microsoft/ });
   await expect(
-    holding.getByRole("cell", { name: "6", exact: true }),
+    holding.getByRole("cell", { name: "10", exact: true }),
   ).toBeVisible();
-  await holding.getByRole("link", { name: "Sell MSFT", exact: true }).click();
-  await expect(page).toHaveURL(/\/portfolio\?symbol=MSFT&side=sell$/);
+  await holding.getByRole("button", { name: "Sell MSFT", exact: true }).click();
+  const sellDialog = page.getByRole("dialog", { name: "Sell MSFT" });
+  await sellDialog.getByLabel("Quantity (shares)").fill("2.5");
+  await sellDialog.getByRole("button", { name: "Confirm sell" }).click();
+  await expect(sellDialog.getByRole("status")).toContainText("Sold 2.5 MSFT");
+  await sellDialog.getByRole("button", { name: "Close" }).click();
   await expect(
-    page.getByRole("heading", { name: "Simulated trade" }),
-  ).toBeFocused();
-  await expect(stock).toHaveValue("MSFT");
-  await expect(side).toHaveValue("SELL");
-  await quantity.fill("1");
-  await place.click();
-  await expect(form.getByRole("status")).toContainText("Sold 1 MSFT");
+    holding.getByRole("cell", { name: "7.5", exact: true }),
+  ).toBeVisible();
+  await page.reload();
   await expect(
-    holding.getByRole("cell", { name: "5", exact: true }),
+    holding.getByRole("cell", { name: "7.5", exact: true }),
   ).toBeVisible();
 
   await page.getByRole("link", { name: "Market", exact: true }).click();
   await page.getByRole("searchbox", { name: "Search" }).fill("MSFT");
-  await marketRow.getByRole("button", { name: "Watch MSFT" }).click();
+  await page.getByRole("button", { name: "Watch MSFT" }).click();
   await page.getByRole("link", { name: "Watchlist", exact: true }).click();
-  await page.getByRole("link", { name: "Buy MSFT", exact: true }).click();
-  await expect(stock).toHaveValue("MSFT");
-  await expect(side).toHaveValue("BUY");
+  await buy.click();
+  await buyDialog.getByRole("button", { name: "10 shares" }).click();
+  await page.keyboard.press("Escape");
+  await expect(buyDialog).toHaveCount(0);
+  await expect(buy).toBeFocused();
 
-  await page.goBack();
   await page.getByRole("link", { name: "MSFT Microsoft" }).click();
+  await sell.click();
+  await expect(sellDialog.getByLabel("Quantity (shares)")).toHaveValue("");
   await expect(
-    page.getByRole("heading", { name: "Microsoft", exact: true }),
-  ).toBeVisible();
-  await page.screenshot({
-    path: info.outputPath("detail-trade-links.png"),
-    scale: "css",
-  });
-  await page.getByRole("link", { name: "Sell MSFT", exact: true }).click();
-  await expect(stock).toHaveValue("MSFT");
-  await expect(side).toHaveValue("SELL");
-  await page.reload();
-  await expect(stock).toHaveValue("MSFT");
-  await expect(side).toHaveValue("SELL");
-  await expect(quantity).toHaveValue("");
+    sellDialog.getByRole("button", { name: "Confirm sell" }),
+  ).toBeEnabled();
 });

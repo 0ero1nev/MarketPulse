@@ -1141,6 +1141,48 @@ button:disabled {
   scroll-margin-top: 1rem;
 }
 
+.trade-dialog {
+  width: min(29rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  color: var(--color-ink);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.trade-dialog::backdrop {
+  background: color-mix(in srgb, var(--color-ink) 56%, transparent);
+}
+
+.trade-dialog .muted {
+  color: var(--color-muted);
+}
+
+.dialog-quantity {
+  display: grid;
+  gap: 0.5rem;
+  margin-block: 0.75rem;
+}
+
+.dialog-quantity input {
+  width: 100%;
+}
+
+.trade-quantities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.trade-quantities .button {
+  padding-inline: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.trade-quantities [aria-pressed="true"] {
+  background: var(--color-highlight);
+}
+
 .trade-quote {
   display: flex;
   flex-wrap: wrap;

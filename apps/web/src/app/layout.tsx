@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
 
 import { FeedStatus } from "../components/feed-status";
+import { StockTradeProvider } from "../features/portfolio/components/trade-links";
 import { RouteErrorBoundary } from "./route-error-boundary";
 
 export function Layout() {
@@ -50,7 +51,9 @@ export function Layout() {
       </header>
       <main className="dashboard" id="main" ref={content} tabIndex={-1}>
         <RouteErrorBoundary key={pathname}>
-          <Outlet />
+          <StockTradeProvider>
+            <Outlet />
+          </StockTradeProvider>
         </RouteErrorBoundary>
       </main>
     </>
