@@ -1,4 +1,6 @@
+import type { ReactNode } from "react";
 import { PageLoader, Skeleton } from "../../../components/feedback";
+import { money } from "../domain/format";
 
 const holdingColumns = [
   "Stock",
@@ -21,11 +23,21 @@ const transactionColumns = [
   "Actions",
 ];
 
-export function PortfolioOverviewSkeleton({ rows }: { rows: number }) {
+export function PortfolioOverviewSkeleton({
+  rows,
+  cash,
+  children,
+}: {
+  rows: number;
+  cash?: bigint;
+  children?: ReactNode;
+}) {
   return (
     <>
       <div className="portfolio-metrics">
         {[
+          "Available cash",
+          "Account value",
           "Market value",
           "Remaining cost basis",
           "Unrealized P&L",
@@ -37,15 +49,20 @@ export function PortfolioOverviewSkeleton({ rows }: { rows: number }) {
             <dl>
               <dt>{label}</dt>
               <dd className="numeric">
-                <Skeleton width="5.5rem" />
+                {label === "Available cash" && cash !== undefined ? (
+                  money(cash)
+                ) : (
+                  <Skeleton width="5.5rem" />
+                )}
               </dd>
             </dl>
           </div>
         ))}
       </div>
+      {children}
       <section className="panel">
         <header className="panel-header">
-          <h2>Asset allocation</h2>
+          <h2>Stock allocation</h2>
         </header>
         <ul className="portfolio-allocation">
           {Array.from({ length: rows }, (_, index) => (
@@ -139,13 +156,43 @@ export function PortfolioPageSkeleton() {
       <div className="page-heading">
         <h1>Portfolio</h1>
         <p>
-          Record past trades and value your holdings using simulated quotes.
+          Practice buying and selling stocks with simulated cash and quotes.
         </p>
       </div>
       <PageLoader label="Opening portfolio…">
         <div className="portfolio-stack">
-          <PortfolioOverviewSkeleton rows={2} />
-          <HoldingsTableSkeleton rows={2} />
+          <PortfolioOverviewSkeleton rows={3}>
+            <section className="panel">
+              <header className="panel-header">
+                <h2>Simulated trade</h2>
+              </header>
+              <div className="portfolio-panel-body">
+                <div className="portfolio-fields trade-fields">
+                  {["Stock", "Side", "Quantity"].map((label) => (
+                    <div className="field" key={label}>
+                      <span>{label}</span>
+                      <Skeleton className="skeleton-control" />
+                    </div>
+                  ))}
+                </div>
+                <dl className="trade-quote">
+                  {["Price per share", "Estimated cost"].map((label) => (
+                    <div key={label}>
+                      <dt>{label}</dt>
+                      <dd>
+                        <Skeleton width="4rem" />
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+                <Skeleton width="15rem" />
+                <div className="trade-actions">
+                  <Skeleton width="10rem" className="skeleton-control" />
+                </div>
+              </div>
+            </section>
+          </PortfolioOverviewSkeleton>
+          <HoldingsTableSkeleton rows={3} />
           <TransactionHistorySkeleton />
         </div>
       </PageLoader>

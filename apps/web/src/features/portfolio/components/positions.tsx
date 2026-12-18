@@ -16,8 +16,19 @@ import type { valuePortfolio } from "../domain/valuation";
 
 type Valuation = ReturnType<typeof valuePortfolio>;
 
-export function PortfolioSummary({ value }: { value: Valuation }) {
+export function PortfolioSummary({
+  value,
+  cash,
+}: {
+  value: Valuation;
+  cash: bigint;
+}) {
   const metrics = [
+    { label: "Available cash", text: money(cash) },
+    {
+      label: "Account value",
+      text: money(value.total === undefined ? undefined : value.total + cash),
+    },
     { label: "Market value", text: money(value.total) },
     { label: "Remaining cost basis", text: money(value.basis) },
     {
@@ -99,7 +110,7 @@ export function PortfolioHoldings({
     <>
       <section className="panel" aria-labelledby="portfolio-allocation-heading">
         <header className="panel-header">
-          <h2 id="portfolio-allocation-heading">Asset allocation</h2>
+          <h2 id="portfolio-allocation-heading">Stock allocation</h2>
         </header>
         {total !== undefined && total > 0n ? (
           <ul className="portfolio-allocation">

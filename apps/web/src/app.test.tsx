@@ -316,7 +316,7 @@ describe("asynchronous feedback", () => {
       .fn()
       .mockReturnValueOnce(pending.promise)
       .mockResolvedValueOnce(undefined);
-    usePortfolio.setState({ save });
+    usePortfolio.setState({ save, transactions: [] });
     try {
       fetchMock.mockResolvedValueOnce(
         Response.json({ ...simulate, stocks: [apple] }),

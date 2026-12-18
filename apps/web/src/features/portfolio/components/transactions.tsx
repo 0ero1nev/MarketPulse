@@ -168,33 +168,41 @@ export function PortfolioTransactions({
                   <td>{transaction.quantity}</td>
                   <td>${transaction.price}</td>
                   <td>
-                    <div className="portfolio-actions">
-                      <button
-                        className="button"
-                        type="button"
-                        aria-label={`Edit ${transaction.symbol} ${transaction.side.toLowerCase()}`}
-                        disabled={!stocks.length || deleteMutation.isPending}
-                        onClick={() => {
-                          setDeletion(undefined);
-                          setEditor(transaction);
-                        }}
-                      >
-                        Edit
-                      </button>
-                      <button
-                        className="button"
-                        type="button"
-                        aria-label={`Delete ${transaction.symbol} ${transaction.side.toLowerCase()}`}
-                        disabled={deleteMutation.isPending}
-                        onClick={() => {
-                          deleteMutation.reset();
-                          setEditor(undefined);
-                          setDeletion(transaction);
-                        }}
-                      >
-                        Delete
-                      </button>
-                    </div>
+                    {transaction.source ? (
+                      transaction.source === "opening" ? (
+                        "Starter holding"
+                      ) : (
+                        "Simulated fill"
+                      )
+                    ) : (
+                      <div className="portfolio-actions">
+                        <button
+                          className="button"
+                          type="button"
+                          aria-label={`Edit ${transaction.symbol} ${transaction.side.toLowerCase()}`}
+                          disabled={!stocks.length || deleteMutation.isPending}
+                          onClick={() => {
+                            setDeletion(undefined);
+                            setEditor(transaction);
+                          }}
+                        >
+                          Edit
+                        </button>
+                        <button
+                          className="button"
+                          type="button"
+                          aria-label={`Delete ${transaction.symbol} ${transaction.side.toLowerCase()}`}
+                          disabled={deleteMutation.isPending}
+                          onClick={() => {
+                            deleteMutation.reset();
+                            setEditor(undefined);
+                            setDeletion(transaction);
+                          }}
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    )}
                   </td>
                 </tr>
               ))}

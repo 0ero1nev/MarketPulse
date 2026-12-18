@@ -105,20 +105,22 @@ test("shows simulated loading and cancels superseded work", async ({
   await market.click();
   await portfolio.click();
   await expect(page.getByText("Opening portfolio…")).toBeVisible();
-  const add = page.getByRole("button", { name: "Add transaction" });
-  await expect(add).toBeEnabled();
   async function submitBuy() {
-    await add.click();
-    const form = page.getByRole("form", { name: "Add transaction" });
+    const form = page.getByRole("form", { name: "Simulated trade" });
     await form
       .getByRole("combobox", { name: "Stock", exact: true })
       .selectOption("AAPL");
     await form.getByLabel("Quantity").fill("2");
-    await form.getByLabel("Execution price (USD)").fill("100");
-    await form.getByLabel("Execution time (local)").fill("2025-01-01T09:30");
-    await form.getByRole("button", { name: "Save transaction" }).click();
+    const place = form.getByRole("button", { name: "Place simulated trade" });
+    await expect(place).toBeEnabled();
+    await form.evaluate((element) => {
+      if (!(element instanceof HTMLFormElement))
+        throw new Error("Expected an order form");
+      element.requestSubmit();
+      element.requestSubmit();
+    });
     await expect(
-      form.getByRole("button", { name: "Saving transaction…" }),
+      form.getByRole("button", { name: "Placing simulated trade…" }),
     ).toBeDisabled();
   }
   await submitBuy();
@@ -126,12 +128,9 @@ test("shows simulated loading and cancels superseded work", async ({
   await portfolio.click();
   await submitBuy();
   await screenshot("saving-transaction");
-  const trade = page.getByRole("row", { name: /AAPL BUY/ });
-  await expect(trade).toHaveCount(1);
-  await page.getByRole("button", { name: "Delete AAPL buy" }).click();
-  await page.getByRole("button", { name: "Confirm deletion" }).click();
   await expect(
-    page.getByRole("button", { name: "Deleting transaction…" }),
-  ).toBeDisabled();
-  await expect(trade).toHaveCount(0);
+    page
+      .getByRole("row", { name: /AAPL BUY/ })
+      .filter({ hasText: "Simulated fill" }),
+  ).toHaveCount(1);
 });

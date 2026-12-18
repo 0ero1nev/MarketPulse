@@ -5,6 +5,7 @@ export interface Transaction {
   quantity: string;
   price: string;
   executedAt: number;
+  source?: "opening" | "simulated";
 }
 
 export interface Position {
@@ -15,6 +16,7 @@ export interface Position {
 export const micro = 1_000_000n;
 export const dollar = micro * micro;
 export const cent = dollar / 100n;
+const startingCash = 10_000n * dollar;
 const transactionSymbol = /^[A-Z][A-Z0-9.]{0,9}$/;
 
 // Accept plain decimals up to one billion, with at most six fractional digits.
@@ -44,6 +46,9 @@ function isTransaction(value: unknown): value is Transaction {
     typeof t.symbol === "string" &&
     transactionSymbol.test(t.symbol) &&
     (t.side === "BUY" || t.side === "SELL") &&
+    (t.source === undefined ||
+      t.source === "simulated" ||
+      (t.source === "opening" && t.side === "BUY")) &&
     typeof t.quantity === "string" &&
     typeof t.price === "string" &&
     typeof t.executedAt === "number" &&
@@ -71,8 +76,9 @@ export function replayLedger(transactions: readonly unknown[]) {
   const positions = new Map<string, Position>();
   const ids = new Set<string>();
   let realized = 0n;
+  let cash = startingCash;
   const trades = entries.map(({ transaction, shares, amount }) => {
-    const { id, symbol, side } = transaction;
+    const { id, symbol, side, source } = transaction;
     if (ids.has(id)) throw new Error("Duplicate transaction ID.");
     ids.add(id);
     const current = positions.get(symbol) ?? { shares: 0n, basis: 0n };
@@ -97,14 +103,21 @@ export function replayLedger(transactions: readonly unknown[]) {
     }
     if (next.shares === 0n) positions.delete(symbol);
     else positions.set(symbol, next);
+    const tradeFlow = side === "BUY" ? amount : -amount;
+    if (source === "simulated") {
+      cash -= tradeFlow;
+      if (cash < 0n) {
+        throw new Error("Insufficient cash. Enter a smaller buy quantity.");
+      }
+    }
     return {
       transaction,
       sharesDelta: side === "BUY" ? shares : -shares,
-      tradeFlow: side === "BUY" ? amount : -amount,
+      tradeFlow,
     };
   });
 
-  return { positions, trades, realized };
+  return { positions, trades, realized, cash };
 }
 
 export type Ledger = ReturnType<typeof replayLedger>;

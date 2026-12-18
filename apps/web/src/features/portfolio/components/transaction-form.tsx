@@ -95,8 +95,8 @@ export function TransactionForm({
         {transaction ? "Edit transaction" : "Add transaction"}
       </h3>
       <p className="muted">
-        Enter a recorded trade. Quantity and execution price accept up to six
-        decimal places.
+        Record a past trade made outside this account. It updates holdings and
+        leaves simulated cash unchanged.
       </p>
       <fieldset className="portfolio-fields" disabled={mutation.isPending}>
         <label className="field">

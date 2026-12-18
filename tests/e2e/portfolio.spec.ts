@@ -21,6 +21,10 @@ async function addBuy(page: Page, quantity: string, price: string) {
 test("records, edits, persists, and deletes a position and opens the stock detail", async ({
   page,
 }) => {
+  await page.addInitScript(() => {
+    const key = "marketpulse.portfolio.v1";
+    if (localStorage.getItem(key) === null) localStorage.setItem(key, "[]");
+  });
   await page.goto("/");
   await page.getByRole("link", { name: "Portfolio", exact: true }).click();
   await expect(page.getByText("No transactions yet")).toBeVisible();
@@ -122,6 +126,9 @@ test("records, edits, persists, and deletes a position and opens the stock detai
 test("updates holdings and overview on an existing socket price batch", async ({
   page,
 }) => {
+  await page.addInitScript(() =>
+    localStorage.setItem("marketpulse.portfolio.v1", "[]"),
+  );
   const streamId = "94040cef-e9d1-4ff8-b6e6-ec7431045cf8";
   const asOfMs = Date.now();
   const initial = {
@@ -203,12 +210,25 @@ test("updates holdings and overview on an existing socket price batch", async ({
   await page.goto("/");
   await expect(page.getByRole("banner").getByRole("status")).toHaveText("Live");
   await page.getByRole("link", { name: "Portfolio", exact: true }).click();
-  await addBuy(page, "2", "100");
+  const trade = page.getByRole("form", { name: "Simulated trade" });
+  await trade.getByRole("combobox", { name: "Stock" }).selectOption("AAPL");
+  const place = trade.getByRole("button", { name: "Place simulated trade" });
+  await trade.getByLabel("Quantity").fill("100");
+  await place.click();
+  await expect(trade.getByRole("alert")).toContainText("Insufficient cash");
+  await trade.getByLabel("Quantity").fill("2");
+  await place.click();
+  await expect(trade.getByRole("status")).toHaveText(
+    "Bought 2 AAPL at $120.00 per share.",
+  );
   const summary = page.getByRole("region", { name: "Portfolio summary" });
   const holdings = page.getByRole("table", {
     name: "Current stock holdings in US dollars",
   });
-  await expect(summary.getByText("$240.00", { exact: true })).toBeVisible();
+  const metric = (label: string) =>
+    summary.getByText(label, { exact: true }).locator("..").locator("dd");
+  await expect(metric("Market value")).toHaveText("$240.00");
+  await expect(summary.getByText("$9,760.00", { exact: true })).toBeVisible();
   await expect.poll(() => subscribes).toBeGreaterThanOrEqual(2);
   expect(connections).toBe(1);
   if (!socket) throw new Error("Expected the centralized market socket");
@@ -224,8 +244,110 @@ test("updates holdings and overview on an existing socket price batch", async ({
     }),
   );
   await expect(summary.getByText("$250.00", { exact: true })).toBeVisible();
-  await expect(summary.getByText("+$50.00", { exact: true })).toBeVisible();
+  await expect(metric("Unrealized P&L")).toHaveText("+$10.00");
   await expect(
     holdings.getByRole("cell", { name: "$125.00", exact: true }),
   ).toBeVisible();
+  await trade.getByRole("combobox", { name: "Side" }).selectOption("SELL");
+  await trade.getByLabel("Quantity").fill("3");
+  await place.click();
+  await expect(trade.getByRole("alert")).toContainText(
+    "sells more AAPL shares",
+  );
+  await trade.getByLabel("Quantity").fill("0.5");
+  await place.click();
+  await expect(trade.getByRole("status")).toHaveText(
+    "Sold 0.5 AAPL at $125.00 per share.",
+  );
+  await expect(summary.getByText("$9,822.50", { exact: true })).toBeVisible();
+  await expect(
+    holdings.getByRole("cell", { name: "1.5", exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Pause live updates" }).click();
+  await expect(place).toBeDisabled();
+  await expect(
+    trade.getByText("Trading resumes when live quotes return."),
+  ).toBeVisible();
+});
+
+test("opens a funded account and fits the trade ticket across viewport sizes", async ({
+  page,
+}, info) => {
+  await page.goto("/portfolio");
+  const summary = page.getByRole("region", { name: "Portfolio summary" });
+  await expect(summary.getByText("$10,000.00", { exact: true })).toBeVisible();
+  const holdings = page.getByRole("table", {
+    name: "Current stock holdings in US dollars",
+  });
+  for (const symbol of ["AAPL", "MSFT", "NVDA"]) {
+    await expect(
+      holdings.getByRole("link", { name: new RegExp(symbol) }),
+    ).toBeVisible();
+  }
+
+  const form = page.getByRole("form", { name: "Simulated trade" });
+  const stock = form.getByRole("combobox", { name: "Stock" });
+  const viewportSizes =
+    info.project.name === "desktop-chromium"
+      ? [
+          [768, 1024],
+          [1024, 768],
+          [1440, 900],
+          [1920, 1080],
+        ]
+      : [
+          [320, 568],
+          [375, 812],
+          [390, 844],
+          [430, 932],
+        ];
+  for (const [width = 320, height = 568] of viewportSizes) {
+    await page.setViewportSize({ width, height });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+  }
+  if (info.project.name === "mobile-chromium") {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await expect(stock).toHaveCSS("min-height", "48px");
+    await expect(stock).toHaveCSS("font-size", "16px");
+    await stock.scrollIntoViewIfNeeded();
+    await stock.focus();
+    await page.keyboard.press("Space");
+    const pickerIsOpen = () =>
+      stock.evaluate((select) => select.matches(":open"));
+    await expect.poll(pickerIsOpen).toBe(true);
+    const option = stock.locator("option[value='AAPL']");
+    const optionHeight = await option.evaluate(
+      (item) => item.getBoundingClientRect().height,
+    );
+    expect(optionHeight).toBeGreaterThanOrEqual(44);
+    await page.screenshot({
+      path: info.outputPath("trade-stock-picker.png"),
+      scale: "css",
+    });
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Enter");
+    await expect(stock).not.toHaveValue("");
+    await stock.tap();
+    await expect.poll(pickerIsOpen).toBe(true);
+    await page.keyboard.press("Escape");
+    await expect.poll(pickerIsOpen).toBe(false);
+    await expect(stock).toBeFocused();
+  } else {
+    await page.setViewportSize({ width: 1440, height: 900 });
+  }
+  await stock.selectOption("MSFT");
+  await form.getByLabel("Quantity").fill("1");
+  await expect(
+    form.getByRole("button", { name: "Place simulated trade" }),
+  ).toBeEnabled();
+  await form.screenshot({ path: info.outputPath("simulated-trade.png") });
+  await page.screenshot({
+    path: info.outputPath("funded-account.png"),
+    fullPage: true,
+  });
+  await page.reload();
+  await expect(summary.getByText("$10,000.00", { exact: true })).toBeVisible();
+  await expect(holdings.getByRole("row")).toHaveCount(4);
 });

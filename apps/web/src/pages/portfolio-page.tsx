@@ -1,6 +1,6 @@
 import type { StocksResponse } from "@marketpulse/shared";
 import { useQuery } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import {
   EmptyState,
   ErrorState,
@@ -18,6 +18,7 @@ import {
   PortfolioSummary,
 } from "../features/portfolio/components/positions";
 import { PortfolioTransactions } from "../features/portfolio/components/transactions";
+import { SimulatedTrade } from "../features/portfolio/components/simulated-trade";
 import { replayLedger, type Ledger } from "../features/portfolio/domain/ledger";
 import {
   usePortfolioClock,
@@ -34,6 +35,9 @@ export default function PortfolioPage() {
   const now = usePortfolioClock();
   const stocks = market.data?.stocks ?? [];
   const loading = market.isPending && ledger.positions.size > 0;
+  const tradePanel = (
+    <SimulatedTrade universe={market.data} loading={market.isPending} />
+  );
 
   return (
     <>
@@ -45,7 +49,7 @@ export default function PortfolioPage() {
           )}
         </div>
         <p>
-          Record past trades and value your holdings using simulated quotes.
+          Practice buying and selling stocks with simulated cash and quotes.
         </p>
       </div>
       <div className="portfolio-stack">
@@ -83,16 +87,19 @@ export default function PortfolioPage() {
             }
           >
             <div className="portfolio-stack">
-              <PortfolioOverviewSkeleton rows={ledger.positions.size} />
+              <PortfolioOverviewSkeleton
+                rows={ledger.positions.size}
+                cash={ledger.cash}
+              >
+                {tradePanel}
+              </PortfolioOverviewSkeleton>
               <HoldingsTableSkeleton rows={ledger.positions.size} />
             </div>
           </PageLoader>
         ) : (
-          <PortfolioValuation
-            ledger={ledger}
-            universe={market.data}
-            now={now}
-          />
+          <PortfolioValuation ledger={ledger} universe={market.data} now={now}>
+            {tradePanel}
+          </PortfolioValuation>
         )}
         <PortfolioTransactions
           trades={ledger.trades}
@@ -119,15 +126,18 @@ function PortfolioValuation({
   ledger,
   universe,
   now,
+  children,
 }: {
   ledger: Ledger;
   universe: StocksResponse | undefined;
   now: number;
+  children: ReactNode;
 }) {
   const value = usePortfolioMarket(ledger, universe, now);
   return (
     <>
-      <PortfolioSummary value={value} />
+      <PortfolioSummary value={value} cash={ledger.cash} />
+      {children}
       <PortfolioHoldings value={value} universe={universe?.stocks ?? []} />
     </>
   );

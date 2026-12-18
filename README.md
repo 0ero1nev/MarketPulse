@@ -2,9 +2,11 @@
 
 MarketPulse is a full-stack simulated stock dashboard. Browse, search, and sort live quotes for 12 stocks, inspect six chart ranges, and save a browser-local watchlist. The responsive interface uses the cream, yellow, and cobalt theme adapted from Web3RPG. The browser starts with REST snapshots and follows a shared WebSocket feed. It preserves the last known prices while paused or reconnecting.
 
-## Personal portfolio
+## Simulated portfolio
 
-Open **Portfolio** and record a past buy or sell using a stock, quantity, execution price, and local timestamp. The app validates the full ledger after each edit or deletion. The page shows live marked holdings, remaining basis, realized and unrealized P&L, daily UTC P&L, and allocation. Its historical chart reconstructs ownership at completed candle closes and shows net trades separately. The figures are simulated and the historical line measures market value. Transactions stay in the current browser and origin. [Portfolio accounting and limitations](docs/decisions/0004-local-portfolio-ledger.md)
+Open **Portfolio** to start with **$10,000** in simulated cash, 10 AAPL shares, 5 MSFT shares, and 15 NVDA shares. Choose a stock, Buy or Sell, and a quantity in **Simulated trade**. The order fills at the quote shown when you submit. Available cash, holdings, account value, and transaction history update together and survive a reload in the same browser.
+
+Existing ledgers keep their positions and receive the simulated cash balance. Use **Add transaction** in Transaction history to record an external past trade for position tracking. Historical charts show the market value of the holdings at completed candle closes. [Simulated account rules](docs/decisions/0005-simulated-trading-account.md)
 
 ## Screenshots
 
