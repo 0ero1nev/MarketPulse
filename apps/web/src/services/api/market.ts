@@ -9,6 +9,8 @@ import { queryOptions } from "@tanstack/react-query";
 
 import { useMarketStore } from "../../stores/market-store";
 
+import { simulateLoading } from "../loading-simulation";
+
 export const marketQueryKey = ["market"] as const;
 
 export class MarketApiError extends Error {
@@ -22,10 +24,14 @@ export class MarketApiError extends Error {
 }
 
 async function request<T extends { streamId: string }>(
+  operation: "stocks" | "stock" | "history",
   path: string,
   schema: { parse(input: unknown): T },
   signal: AbortSignal,
 ) {
+  const latency = simulateLoading(operation, signal);
+  if (latency) await latency;
+  signal.throwIfAborted();
   const response = await fetch(path, {
     headers: { Accept: "application/json" },
     signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]),
@@ -55,7 +61,7 @@ export const stocksQuery = () =>
   queryOptions({
     queryKey: [...marketQueryKey, "stocks"],
     queryFn: ({ signal }) =>
-      request("/api/stocks", stocksResponseSchema, signal),
+      request("stocks", "/api/stocks", stocksResponseSchema, signal),
   });
 
 export const stockQuery = (symbol: string) =>
@@ -63,6 +69,7 @@ export const stockQuery = (symbol: string) =>
     queryKey: [...marketQueryKey, "stock", symbol],
     async queryFn({ signal }) {
       const result = await request(
+        "stock",
         stockPath(symbol),
         stockResponseSchema,
         signal,
@@ -80,6 +87,7 @@ export const historyQuery = (symbol: string, range: Range) =>
     staleTime: 30_000,
     async queryFn({ signal }) {
       const result = await request(
+        "history",
         `${stockPath(symbol)}/history?range=${range}`,
         historyResponseSchema,
         signal,

@@ -1,7 +1,10 @@
 import type { StockWithQuote } from "@marketpulse/shared";
+import { useMutation } from "@tanstack/react-query";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { EmptyState } from "../../../components/feedback";
+import { EmptyState, LoadingButton } from "../../../components/feedback";
+import { simulateLoading } from "../../../services/loading-simulation";
 import { type Ledger, type Transaction } from "../domain/ledger";
+import { useTransactionSignal } from "../hooks/use-transaction-signal";
 import { usePortfolio } from "../stores/portfolio-store";
 import { TransactionForm } from "./transaction-form";
 
@@ -21,9 +24,10 @@ export function PortfolioTransactions({
 }) {
   const [editor, setEditor] = useState<Transaction | "new">();
   const [deletion, setDeletion] = useState<Transaction>();
-  const [error, setError] = useState("");
   const heading = useRef<HTMLHeadingElement>(null);
   const area = useRef<HTMLDivElement>(null);
+  const lifetime = useTransactionSignal();
+  const deleting = useRef(false);
   const remove = usePortfolio((state) => state.remove);
 
   useLayoutEffect(() => {
@@ -34,19 +38,29 @@ export function PortfolioTransactions({
     heading.current?.focus();
     setEditor(undefined);
     setDeletion(undefined);
-    setError("");
   }
 
-  function deleteTransaction(id: string) {
-    try {
+  const deleteMutation = useMutation({
+    networkMode: "always",
+    mutationFn: async ({ id, signal }: { id: string; signal: AbortSignal }) => {
+      const latency = simulateLoading("transaction", signal);
+      if (latency) await latency;
+      signal.throwIfAborted();
       remove(id);
-      close();
-    } catch (failure) {
-      setError(
-        failure instanceof Error
-          ? failure.message
-          : "Transaction could not be deleted.",
-      );
+    },
+  });
+
+  async function deleteTransaction(id: string) {
+    const signal = lifetime.current?.signal;
+    if (deleting.current || !signal || signal.aborted) return;
+    deleting.current = true;
+    try {
+      await deleteMutation.mutateAsync({ id, signal });
+      if (!signal.aborted) close();
+    } catch {
+      // The error is displayed in the confirmation panel.
+    } finally {
+      deleting.current = false;
     }
   }
 
@@ -63,7 +77,7 @@ export function PortfolioTransactions({
             setDeletion(undefined);
             setEditor("new");
           }}
-          disabled={!stocks.length}
+          disabled={!stocks.length || deleteMutation.isPending}
         >
           Add transaction
         </button>
@@ -87,20 +101,30 @@ export function PortfolioTransactions({
                 Delete the {deletion.side.toLowerCase()} of {deletion.quantity}{" "}
                 {deletion.symbol}?
               </p>
-              {error && (
+              {deleteMutation.isError && (
                 <p className="inline-message" role="alert">
-                  {error}
+                  {deleteMutation.error.message}
                 </p>
               )}
               <div className="portfolio-actions">
+                {deleteMutation.isPending && (
+                  <span className="sr-only" role="status">
+                    Deleting transaction…
+                  </span>
+                )}
+                <LoadingButton
+                  pending={deleteMutation.isPending}
+                  pendingLabel="Deleting transaction…"
+                  onClick={() => void deleteTransaction(deletion.id)}
+                >
+                  Confirm deletion
+                </LoadingButton>
                 <button
                   className="button"
                   type="button"
-                  onClick={() => deleteTransaction(deletion.id)}
+                  disabled={deleteMutation.isPending}
+                  onClick={close}
                 >
-                  Confirm deletion
-                </button>
-                <button className="button" type="button" onClick={close}>
                   Cancel
                 </button>
               </div>
@@ -149,7 +173,7 @@ export function PortfolioTransactions({
                         className="button"
                         type="button"
                         aria-label={`Edit ${transaction.symbol} ${transaction.side.toLowerCase()}`}
-                        disabled={!stocks.length}
+                        disabled={!stocks.length || deleteMutation.isPending}
                         onClick={() => {
                           setDeletion(undefined);
                           setEditor(transaction);
@@ -161,8 +185,9 @@ export function PortfolioTransactions({
                         className="button"
                         type="button"
                         aria-label={`Delete ${transaction.symbol} ${transaction.side.toLowerCase()}`}
+                        disabled={deleteMutation.isPending}
                         onClick={() => {
-                          setError("");
+                          deleteMutation.reset();
                           setEditor(undefined);
                           setDeletion(transaction);
                         }}

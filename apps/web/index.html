@@ -232,6 +232,7 @@
     <div id="root" inert></div>
     <script>
       (() => {
+        performance.mark("marketpulse:splash-start");
         const splash = document.getElementById("startup-splash");
         const root = document.getElementById("root");
         const status = document.getElementById("startup-status");

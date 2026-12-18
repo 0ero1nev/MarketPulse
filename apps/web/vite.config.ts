@@ -10,6 +10,7 @@ const proxy = {
 };
 
 export default defineConfig({
+  envDir: "../..",
   plugins: [react(), tailwindcss()],
   server: { host: "127.0.0.1", strictPort: true, proxy },
   preview: { proxy },

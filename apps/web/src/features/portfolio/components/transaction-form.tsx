@@ -3,7 +3,9 @@ import { useMutation } from "@tanstack/react-query";
 import { useRef, useState, type SubmitEvent } from "react";
 import { LoadingButton } from "../../../components/feedback";
 import { SelectControl } from "../../../components/select-control";
+import { simulateLoading } from "../../../services/loading-simulation";
 import { type Transaction } from "../domain/ledger";
+import { useTransactionSignal } from "../hooks/use-transaction-signal";
 import { usePortfolio } from "../stores/portfolio-store";
 
 function localInput(ms: number) {
@@ -25,10 +27,17 @@ export function TransactionForm({
   const [initialTime] = useState(() =>
     localInput(transaction?.executedAt ?? Date.now()),
   );
+  const lifetime = useTransactionSignal();
   const submitting = useRef(false);
   const mutation = useMutation({
     networkMode: "always",
-    mutationFn: async (values: FormData) => {
+    mutationFn: async ({
+      values,
+      signal,
+    }: {
+      values: FormData;
+      signal: AbortSignal;
+    }) => {
       const symbol = String(values.get("symbol"));
       const side = values.get("side");
       const time = String(values.get("executedAt"));
@@ -41,6 +50,9 @@ export function TransactionForm({
         new Date(time).getTime() === new Date(initialTime).getTime()
           ? transaction.executedAt
           : new Date(time).getTime();
+      const latency = simulateLoading("transaction", signal);
+      if (latency) await latency;
+      signal.throwIfAborted();
       return save(
         {
           symbol,
@@ -52,15 +64,21 @@ export function TransactionForm({
         transaction?.id,
       );
     },
-    onSuccess: onDone,
+    onSuccess: (_, { signal }) => {
+      if (!signal.aborted) onDone();
+    },
   });
 
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitting.current) return;
+    const signal = lifetime.current?.signal;
+    if (submitting.current || !signal || signal.aborted) return;
     submitting.current = true;
     try {
-      await mutation.mutateAsync(new FormData(event.currentTarget));
+      await mutation.mutateAsync({
+        values: new FormData(event.currentTarget),
+        signal,
+      });
     } catch {
       // Keep the editor open so the mutation error can be corrected and retried.
       submitting.current = false;

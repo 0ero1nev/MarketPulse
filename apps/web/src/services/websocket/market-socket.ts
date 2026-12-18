@@ -10,6 +10,8 @@ import {
 } from "@marketpulse/shared";
 import { useMarketStore } from "../../stores/market-store";
 
+import { simulateLoading } from "../loading-simulation";
+
 type Socket = Pick<
   WebSocket,
   "addEventListener" | "removeEventListener" | "send" | "close"
@@ -55,6 +57,7 @@ export function reconnectDelay(attempt: number, random: number) {
 export class MarketSocket {
   private readonly interest = new Map<string, number>();
   private connection: Connection | undefined;
+  private pendingDial: AbortController | undefined;
   private retry: Timer | undefined;
   private running = false;
   private attempts = 0;
@@ -79,6 +82,8 @@ export class MarketSocket {
   stop(status: "idle" | "paused" = "idle") {
     this.running = false;
     this.attempts = 0;
+    this.pendingDial?.abort();
+    this.pendingDial = undefined;
     this.cancelRetry();
     if (this.connection) this.disconnect(this.connection);
     this.store.getState().setStatus(status);
@@ -107,7 +112,33 @@ export class MarketSocket {
   }
 
   private connect() {
-    if (!this.running || this.connection || this.retry !== undefined) return;
+    if (
+      !this.running ||
+      this.connection ||
+      this.pendingDial ||
+      this.retry !== undefined
+    )
+      return;
+    const controller = new AbortController();
+    const latency = simulateLoading("socket", controller.signal);
+    if (!latency) {
+      this.dial();
+      return;
+    }
+    this.pendingDial = controller;
+    void latency.then(
+      () => {
+        if (this.pendingDial !== controller) return;
+        this.pendingDial = undefined;
+        this.dial();
+      },
+      () => {
+        // Stopping the socket cancels the pending simulated dial.
+      },
+    );
+  }
+
+  private dial() {
     let socket: Socket;
     try {
       socket = this.createSocket();

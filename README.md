@@ -24,6 +24,28 @@ pnpm dev
 
 Open [the web app](http://127.0.0.1:5173). Fastify listens locally on port 3001. Vite proxies `/api` and `/ws` to Fastify. Try the [market snapshot](http://127.0.0.1:5173/api/stocks) or [AAPL history](http://127.0.0.1:5173/api/stocks/AAPL/history?range=1D).
 
+## Loading simulation
+
+Copy [`.env.example`](.env.example) to `.env` in the repository root and set `VITE_LOADING_MODE`, or run `VITE_LOADING_MODE=demo pnpm dev` for a single session. Restart Vite after changing the file. For a production preview, set the variables before `pnpm build`.
+
+| Mode     | Behavior                                              |
+| -------- | ----------------------------------------------------- |
+| `normal` | Default. No artificial latency.                       |
+| `demo`   | Short delays that make the loading states visible.    |
+| `slow`   | 1,500–3,000 ms per simulated operation for visual QA. |
+
+In demo mode the splash stays up for at least 800–1,200 ms, the stock list takes an extra 600–1,000 ms, stock details 400–800 ms, chart history 300–600 ms, the first Portfolio visit 500–800 ms, transaction writes 300–500 ms, and socket connection attempts 500–1,000 ms. Compatible cached responses display immediately during refresh. Live ticks, search, sorting, scrolling, and watchlist edits run at their usual speed.
+
+Set `VITE_MIN_SPLASH_MS` to an integer or decimal number from 0 through 3000 to override the splash minimum independently. A blank or invalid value uses the mode default. The splash hands off to the app shell without waiting for the API or live feed. Set `VITE_LOADING_FIXED=1` to use each range’s midpoint for repeatable timing.
+
+Run the loading-specific Playwright checks and generate screenshots under `test-results/` with the commands below. Each run uses the desktop and mobile browser profiles.
+
+```sh
+for mode in normal demo slow; do
+  VITE_LOADING_MODE="$mode" VITE_LOADING_FIXED=1 VITE_MIN_SPLASH_MS= pnpm test:e2e loading-modes.spec.ts --output "test-results/loading-$mode"
+done
+```
+
 ## Build and verify
 
 | Command                                   | Purpose                                                                  |
