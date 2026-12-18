@@ -34,6 +34,7 @@ test("keeps unusually wide quotes inside their columns at 320 px", async ({
   await page.goto("/");
   const row = page.getByRole("row").filter({ hasText: "LONGTICKER" });
   await expect(row).toContainText("$1,234,567.89");
+  await expect(row).toContainText("+122,234,344.55%");
   const cells = row.locator("th, td");
   expect(
     await cells.evaluateAll((elements) =>
@@ -50,6 +51,14 @@ test("keeps unusually wide quotes inside their columns at 320 px", async ({
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     320,
   );
+  const viewport = page.getByRole("region", {
+    name: "Stock quotes table scroll area",
+  });
+  expect(
+    await viewport.evaluate(
+      (element) => element.scrollWidth - element.clientWidth,
+    ),
+  ).toBe(0);
   await row.getByRole("button", { name: "Watch LONGTICKER" }).click();
   await expect(
     row.getByRole("button", { name: "Watch LONGTICKER" }),
